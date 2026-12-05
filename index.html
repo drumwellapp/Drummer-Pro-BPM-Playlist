@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Banda Playlist</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body{background:#0F172A;color:#fff;max-width:520px;margin:auto;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:calc(24px + env(safe-area-inset-top))}
+header{padding:8px 16px 0;display:flex;align-items:center;gap:10px}
+h1{font-size:25px;flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+p{font-size:11px;color:#94A3B8}
+.musicIcon{width:46px;height:46px;border-radius:14px;background:#6EE7B7;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.tabs{display:flex;gap:8px;padding:6px 16px}
+.tab{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid #334155;background:#1E293B;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.tab.active{background:#6EE7B7;color:#000;border-color:#6EE7B7}
+.search-wrap{position:relative;margin:0 16px 6px;height:36px}
+.search{width:100%;height:36px;padding:0 12px;border-radius:999px;border:1px solid #334155;background:#1E293B;color:#fff;outline:none;font-size:13px}
+.list{flex:1;overflow-y:auto;padding:0 16px 4px}
+.song{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #1E293B;min-height:44px;gap:8px}
+.song b{font-size:16px;font-weight:600;line-height:1.2;display:block}
+.song span{font-size:11px;color:#94A3B8;display:block}
+.song-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.bpm{font-size:12px;font-weight:800;color:#6EE7B7;background:#0F172A;border:1px solid #334155;padding:5px 9px;border-radius:999px;min-width:58px;text-align:center;white-space:nowrap}
+.bpm.empty{color:#64748B}
+.r{position:relative;flex-shrink:0}
+.dot{background:none;border:0;cursor:pointer;min-width:44px;min-height:44px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}
+.dot i{display:block;width:3px;height:3px;background:#fff;border-radius:50%}
+.menu{position:absolute;right:0;top:32px;background:#1E293B;border:1px solid #334155;border-radius:12px;display:none;z-index:99;min-width:140px;box-shadow:0 10px 25px rgba(0,0,0,.5)}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:13px 14px;background:none;border:0;color:#fff;font-size:14px;font-weight:600}
+.add{width:calc(100% - 32px);margin:4px 16px calc(8px + env(safe-area-inset-bottom));padding:10px;border-radius:12px;border:1px dashed #334155;background:#0F172A;color:#fff;font-size:13px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:flex-start;justify-content:center;z-index:9999;overflow-y:auto;padding-top:calc(12px + env(safe-area-inset-top))}
+.modal.open{display:flex}
+.sheet{background:#1E293B;width:100%;max-width:520px;padding:20px;border-radius:0 0 20px 20px}
+.sheet input{width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#0F172A;color:#fff;margin-bottom:8px;font-size:16px}
+.sheet label{font-size:14px;color:#E2E8F0;display:block;margin:4px 0 6px}
+.sheet h3{font-size:20px;margin-bottom:8px}
+.save{width:100%;padding:14px;border-radius:12px;border:0;background:#6EE7B7;font-weight:800;font-size:16px;cursor:pointer}
+.cancel{width:100%;padding:12px;border-radius:12px;border:0;background:#334155;color:#fff;margin-top:8px;cursor:pointer}
+.empty{padding:30px 10px;text-align:center;color:#94A3B8;font-size:14px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#6EE7B7;color:#000;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;z-index:10001;display:none}
+.toast.show{display:block}
+@media(min-width:700px){body{max-width:1100px;padding:28px} .song b{font-size:20px} .song span{font-size:13px} .tab{height:48px;font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="musicIcon">🎵</div><div style="flex:1"><h1 id="headTitle">Banda Playlist</h1><p id="count"></p></div></header>
+<div class="tabs"><button class="tab active" id="tabPlaylist">Playlist</button><button class="tab" id="tabSetlist">+ Create Setlist</button></div>
+<div class="search-wrap"><input class="search" id="search" placeholder="Search song, artist, or BPM..."></div>
+<div class="list" id="list"></div>
+<button class="add" id="addBtn">+ Add Song</button>
+<div style="text-align:center;font-size:10px;color:#94A3B8;padding-bottom:8px">DrumwellApp • For Musicians</div>
+
+<div class="modal" id="m"><div class="sheet">
+<h3 id="mt">Add Song</h3>
+<label>Song Title</label><input id="t" placeholder="Song Title">
+<label>Artist Name</label><input id="a" placeholder="Artist Name">
+<label>BPM (Beats Per Minute)</label><input id="bpm" type="number" inputmode="numeric" min="30" max="250" placeholder="e.g. 120">
+<button class="save" id="saveBtn">Save</button><button class="cancel" id="cancelBtn">Cancel</button>
+</div></div>
+
+<div class="modal" id="shareModal"><div class="sheet"><h3>Share Playlist</h3><p id="shareSub" style="font-size:13px;color:#94A3B8;margin-bottom:12px"></p><button class="save" id="copyTextBtn">Copy Text</button><button class="cancel" id="cancelShareBtn">Cancel</button></div></div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+const titleCase=s=>s.toLowerCase().replace(/(^|\s|-|\(|\/)([a-z])/g,(m,p1,p2)=>p1+p2.toUpperCase());
+const keyOf=s=>(s.title+"||"+s.artist).toLowerCase();
+const $=id=>document.getElementById(id);
+const RAW=`Hotel California|Eagles|74
+Sweet Child O Mine|Guns N Roses|125
+Back In Black|AC/DC|92
+Enter Sandman|Metallica|123
+Smells Like Teen Spirit|Nirvana|117
+Wonderwall|Oasis|87
+Don't Stop Believin'|Journey|116
+Livin' On A Prayer|Bon Jovi|123
+Sweet Caroline|Neil Diamond|63
+Bohemian Rhapsody|Queen|72
+We Will Rock You|Queen|81
+Another One Bites The Dust|Queen|110
+Billie Jean|Michael Jackson|117
+Beat It|Michael Jackson|139
+Thriller|Michael Jackson|118
+Uptown Funk|Mark Ronson ft Bruno Mars|115
+Dancing Queen|ABBA|100
+Stayin' Alive|Bee Gees|103
+Superstition|Stevie Wonder|101
+I Wanna Dance With Somebody|Whitney Houston|119
+Girls Just Want To Have Fun|Cyndi Lauper|120
+Take On Me|a-ha|169
+Sweet Dreams|Eurythmics|125
+Eye Of The Tiger|Survivor|109
+Dream On|Aerosmith|79
+Crazy Train|Ozzy Osbourne|136
+Iron Man|Black Sabbath|70
+Paranoid|Black Sabbath|164
+Smoke On The Water|Deep Purple|115
+Highway To Hell|AC/DC|116
+You Shook Me All Night Long|AC/DC|127
+Thunderstruck|AC/DC|134
+Creep|Radiohead|92
+Zombie|The Cranberries|84
+Losing My Religion|R.E.M.|127
+With Or Without You|U2|92
+Sunday Bloody Sunday|U2|103
+Everlong|Foo Fighters|156
+Learn To Fly|Foo Fighters|146
+Mr Brightside|The Killers|148
+Seven Nation Army|The White Stripes|124
+Come As You Are|Nirvana|120
+Basket Case|Green Day|170
+American Idiot|Green Day|186
+Boulevard Of Broken Dreams|Green Day|82
+Californication|Red Hot Chili Peppers|96
+Under The Bridge|Red Hot Chili Peppers|82
+Can't Stop|Red Hot Chili Peppers|92
+Yellow|Coldplay|86
+Fix You|Coldplay|138
+Viva La Vida|Coldplay|138
+Clocks|Coldplay|131
+Chasing Cars|Snow Patrol|104
+Use Somebody|Kings Of Leon|136
+Sex On Fire|Kings Of Leon|153
+Riptide|Vance Joy|102
+Ho Hey|The Lumineers|80
+Counting Stars|OneRepublic|122
+Apologize|OneRepublic|118
+Rolling In The Deep|Adele|104
+Someone Like You|Adele|67
+Set Fire To The Rain|Adele|108
+Hello|Adele|79
+Perfect|Ed Sheeran|63
+Shape Of You|Ed Sheeran|96
+Thinking Out Loud|Ed Sheeran|79
+Photograph|Ed Sheeran|108
+Blinding Lights|The Weeknd|171
+Levitating|Dua Lipa|103
+Don't Start Now|Dua Lipa|124
+Flowers|Miley Cyrus|118
+Party In The USA|Miley Cyrus|96
+Shake It Off|Taylor Swift|160
+Love Story|Taylor Swift|120
+Anti-Hero|Taylor Swift|97
+Cruel Summer|Taylor Swift|170
+As It Was|Harry Styles|174
+Watermelon Sugar|Harry Styles|95
+Adore You|Harry Styles|99
+Bad Romance|Lady Gaga|119
+Poker Face|Lady Gaga|119
+Shallow|Lady Gaga & Bradley Cooper|96
+Just Dance|Lady Gaga|124
+Get Lucky|Daft Punk|116
+One More Time|Daft Punk|123
+Uptown Girl|Billy Joel|129
+Piano Man|Billy Joel|110
+Africa|Toto|92
+Rosanna|Toto|160
+Hold The Line|Toto|111
+September|Earth Wind & Fire|126
+Ain't No Sunshine|Bill Withers|76
+Lean On Me|Bill Withers|83
+Stand By Me|Ben E King|118
+Brown Eyed Girl|Van Morrison|154
+Sweet Home Alabama|Lynyrd Skynyrd|98
+Free Bird|Lynyrd Skynyrd|118
+Born To Be Wild|Steppenwolf|146
+Born To Run|Bruce Springsteen|148
+Summer Of 69|Bryan Adams|138
+Heaven|Bryan Adams|116
+Everything I Do|Bryan Adams|68
+I Don't Want To Miss A Thing|Aerosmith|63
+November Rain|Guns N Roses|78
+Knockin' On Heaven's Door|Guns N Roses|66
+Paradise City|Guns N Roses|101
+Welcome To The Jungle|Guns N Roses|123
+Nothing Else Matters|Metallica|46
+Toxicity|System Of A Down|112
+Chop Suey|System Of A Down|120
+In The End|Linkin Park|105
+Numb|Linkin Park|110
+Bring Me To Life|Evanescence|95
+My Immortal|Evanescence|78
+Iris|Goo Goo Dolls|90
+Slide|Goo Goo Dolls|125
+Kryptonite|3 Doors Down|99
+Here Without You|3 Doors Down|72
+The Reason|Hoobastank|166
+How You Remind Me|Nickelback|172
+Rockstar|Nickelback|148
+Huwag Na Huwag Mong Sasabihin|Kitchie Nadal|110
+Halik|Kamikazee|152
+Narda|Kamikazee|170
+Chiksilog|Kamikazee|140
+Martyr Nyebera|Kamikazee|160
+Tsinelas|Kamikazee|152
+Huling Sayaw|Kamikazee|120
+214|Rivermaya|92
+Kisapmata|Rivermaya|118
+Hinahanap-Hanap Kita|Rivermaya|96
+Elesi|Rivermaya|124
+Awit Ng Kabataan|Rivermaya|150
+Uhaw|Rivermaya|120
+Liwanag Sa Dilim|Rivermaya|135
+Balisong|Rivermaya|118
+Alapaap|Eraserheads|145
+Pare Ko|Eraserheads|120
+Ang Huling El Bimbo|Eraserheads|108
+Ligaya|Eraserheads|132
+With A Smile|Eraserheads|100
+Minsan|Eraserheads|120
+Magasin|Eraserheads|128
+Overdrive|Eraserheads|140
+Spoliarium|Eraserheads|120
+Torete|Moonstar88|100
+Popcorn|Moonstar88|132
+Migraine|Moonstar88|120
+Sulat|Moonstar88|105
+Kathang Isip|Ben&Ben|105
+Maybe The Night|Ben&Ben|100
+Pagtingin|Ben&Ben|108
+Araw-Araw|Ben&Ben|112
+Leaves|Ben&Ben|90
+Ride Home|Ben&Ben|98
+Mitsa|Ben&Ben|96
+Sa Susunod Na Habang Buhay|Ben&Ben|95
+Pasensya Ka Na God Bless|SunKissed Lola|120
+Pagsamo|Arthur Nery|92
+Higa|Arthur Nery|98
+Binibini|Zack Tabudlo|96
+Ere|Juan Karlos|100
+Demonyo|Juan Karlos|108
+Buwan|Juan Karlos|112
+Dilaw|Maki|118
+Namumula|Maki|110
+Saan|Maki|102
+Raining In Manila|Lola Amour|102
+Fallen|Lola Amour|112
+Partida|Lola Amour|120
+Kumpas|Moira Dela Torre|90
+Paubaya|Moira Dela Torre|88
+Malaya|Moira Dela Torre|92
+Babalik Sa'yo|Moira Dela Torre|95
+Tagpuan|Moira Dela Torre|90
+Ikaw At Ako|TJ Monterde & Moira|96
+Palagi|TJ Monterde|92
+Tulad Mo|TJ Monterde|90
+Di Bale Na Lang|Skusta Clee|96
+Lagi|Skusta Clee|100
+Uhaw|Dilaw|124
+Janice|Dilaw|118
+Tibok|Earl Agustin|108
+Mundo|IV Of Spades|96
+Hey Barbara|IV Of Spades|140
+Come Inside Of My Heart|IV Of Spades|110
+Bata Dahan-Dahan|IV Of Spades|118
+Pantropiko|BINI|110
+Salamin Salamin|BINI|122
+Karera|BINI|120
+Cherry On Top|BINI|118
+Sining|Dionela & Jay R|96
+Tadhana|Up Dharma Down|110
+Oo|Up Dharma Down|100
+Indak|Up Dharma Down|118
+Your Universe|Rico Blanco|112
+Antukin|Rico Blanco|126
+Kundiman|Silent Sanctuary|120
+Rebound|Silent Sanctuary|128
+Ikaw Lamang|Silent Sanctuary|110
+Sa'yo|Silent Sanctuary|118
+Huwag Ka Nang Umiyak|Gary Valenciano|92
+Eto Na Naman|Gary Valenciano|128
+Sana Maulit Muli|Gary Valenciano|96
+Kahit Maputi Na Ang Buhok Ko|Rey Valera|90
+Maling Akala|Brownman Revival|120
+Nosi Balasi|Sampaguita|140
+Tao|Sampaguita|130
+Photograph|Parokya Ni Edgar|128
+Buloy|Parokya Ni Edgar|130
+Harana|Parokya Ni Edgar|100
+Halaga|Parokya Ni Edgar|118
+Your Song|Parokya Ni Edgar|110
+Mr Suave|Parokya Ni Edgar|135
+Pangako|Kjwan|120
+Daliri|Kjwan|135
+Superhero|Rocksteddy|140
+Gising Na|Rocksteddy|150
+Chandelier|Sia|130
+Cheap Thrills|Sia|90
+Titanium|David Guetta ft Sia|126
+Espresso|Sabrina Carpenter|104
+Please Please Please|Sabrina Carpenter|104
+Taste|Sabrina Carpenter|112
+Apt|Rose & Bruno Mars|149
+Die With A Smile|Lady Gaga & Bruno Mars|76
+Birds Of A Feather|Billie Eilish|106
+Bad Guy|Billie Eilish|135
+Vampire|Olivia Rodrigo|117
+Drivers License|Olivia Rodrigo|72
+Good 4 U|Olivia Rodrigo|166
+Golden Hour|JVKE|96
+Stick Season|Noah Kahan|105
+Beautiful Things|Benson Boone|104
+Too Sweet|Hozier|128
+Take Me To Church|Hozier|130
+Unwritten|Natasha Bedingfield|96
+Locked Out Of Heaven|Bruno Mars|147
+Just The Way You Are|Bruno Mars|109
+Treasure|Bruno Mars|116
+When I Was Your Man|Bruno Mars|73
+Havana|Camila Cabello|105
+Senorita|Shawn Mendes & Camila|117
+Memories|Maroon 5|90
+Sugar|Maroon 5|120
+Moves Like Jagger|Maroon 5|128
+She Will Be Loved|Maroon 5|100
+Payphone|Maroon 5|110
+Cake By The Ocean|DNCE|119
+Cold Heart|Elton John & Dua Lipa|116
+Blank Space|Taylor Swift|160
+Style|Taylor Swift|95
+I Knew You Were Trouble|Taylor Swift|154
+Wildest Dreams|Taylor Swift|140`;
+let baseList=[]; let seen=new Set();
+RAW.trim().split("\n").forEach(line=>{const parts=line.split("|"); const t=parts[0],a=parts[1],bp=parts[2]; if(!t) return; const song={title:titleCase(t.trim()),artist:(a||"").trim(),bpm:bp?parseInt(bp,10)||null:null}; const k=keyOf(song); if(!seen.has(k)){seen.add(k); baseList.push(song);}});
+baseList.sort((a,b)=>a.title.localeCompare(b.title));
+let authorSongs=JSON.parse(localStorage.getItem("banda_library")||"[]");
+let setlist=JSON.parse(localStorage.getItem("banda_setlist")||"[]");
+let playlistName=localStorage.getItem("banda_playlist_name")||"Playlist";
+function allSongs(){const all=[...baseList,...authorSongs]; const m=new Map(); all.forEach(s=>{if(!m.has(keyOf(s))) m.set(keyOf(s),s)}); return [...m.values()].sort((a,b)=>a.title.localeCompare(b.title));}
+const saveAll=()=>{try{localStorage.setItem("banda_setlist",JSON.stringify(setlist)); localStorage.setItem("banda_playlist_name",playlistName); localStorage.setItem("banda_library",JSON.stringify(authorSongs));}catch(e){}};
+let mode="main",view="main",tempSet=[],cur=[],old=null,adding=false;
+const showToast=t=>{const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200);};
+const playlistText=()=>playlistName+" ("+setlist.length+" songs)\n"+setlist.map((s,i)=>(i+1)+". "+s.title+(s.artist?" - "+s.artist:"")+(s.bpm?" ["+s.bpm+" BPM]":"")).join("\n")+"\n";
+function render(){
+  const q=$("search").value.toLowerCase(); const el=$("list");
+  if(view==="playlistPage"){
+    $("headTitle").textContent=playlistName; $("count").textContent=setlist.length+" songs selected";
+    $("tabPlaylist").textContent="Playlist"; $("tabSetlist").textContent="+ Create Setlist";
+    cur=setlist.slice();
+    if(!cur.length){el.innerHTML='<div class="empty">No songs yet<br>Go back and tap <b>+ Create Setlist</b></div>'; return;}
+    el.innerHTML=cur.map((s,j)=>`<div class="song"><div><b>${s.title}</b>${s.artist?`<span>${s.artist}</span>`:""}</div><div class="song-right">${s.bpm?`<span class="bpm">${s.bpm} BPM</span>`:`<span class="bpm empty">-- BPM</span>`}<div class="r"><button class="dot" data-dot="${j}"><i></i><i></i><i></i></button><div class="menu" id="menu${j}"><button data-delset="${j}">Remove</button></div></div></div></div>`).join(""); return;
+  }
+  $("headTitle").textContent="Banda Playlist";
+  if(mode==="main"){ $("count").textContent="Total "+allSongs().length+" songs"; $("tabSetlist").textContent="+ Create Setlist"; $("addBtn").textContent="+ Add Song"; }
+  else { $("count").textContent="Select songs - "+tempSet.length+" selected"; $("tabSetlist").textContent="Save ("+tempSet.length+")"; $("addBtn").textContent="Save ("+tempSet.length+")"; }
+  cur=allSongs().filter(s=>s.title.toLowerCase().includes(q)||s.artist.toLowerCase().includes(q)||(s.bpm&&String(s.bpm).includes(q)));
+  if(!cur.length){el.innerHTML='<div class="empty">No match<br>Try song, artist or BPM</div>'; return;}
+  el.innerHTML=cur.map((s,j)=>{
+    let right="";
+    if(mode==="select") right=`<input type="checkbox" data-chk="${j}" ${tempSet.some(x=>keyOf(x)===keyOf(s))?"checked":""} style="width:20px;height:20px;accent-color:#6EE7B7">`;
+    else right=`<button class="dot" data-dot="${j}"><i></i><i></i><i></i></button><div class="menu" id="menu${j}"><button data-edit="${j}">Edit</button><button data-del="${j}">Remove</button></div>`;
+    return `<div class="song"><div><b>${s.title}</b>${s.artist?`<span>${s.artist}</span>`:""}</div><div class="song-right">${s.bpm?`<span class="bpm">${s.bpm} BPM</span>`:`<span class="bpm empty">-- BPM</span>`}<div class="r">${right}</div></div></div>`;
+  }).join("");
+}
+function openM(mode2,ot){ adding=(mode2==="add"); old=ot||null; $("mt").textContent=adding?"+ Add Song":"Edit Song"; $("t").value=adding?"":ot.title; $("a").value=adding?"":ot.artist; $("bpm").value=adding?"":(ot.bpm||""); $("m").classList.add("open"); setTimeout(()=>$("t").focus(),80); }
+function closeM(){ $("m").classList.remove("open"); }
+function doSave(){ setlist=tempSet.slice(); saveAll(); mode="main"; render(); }
+$("search").oninput=render;
+$("tabPlaylist").onclick=()=>{ if(mode==="select"){mode="main"; render(); return;} view="playlistPage"; render(); };
+$("tabSetlist").onclick=()=>{ if(mode==="main"){tempSet=setlist.slice(); mode="select"; render();} else doSave(); };
+$("cancelBtn").onclick=closeM;
+$("saveBtn").onclick=()=>{
+  const nt=titleCase($("t").value.trim()), na=$("a").value.trim(); if(!nt) return;
+  const bp=parseInt($("bpm").value,10); const song={title:nt, artist:na, bpm:isNaN(bp)?null:bp};
+  if(adding){ if(!authorSongs.some(x=>keyOf(x)===keyOf(song))) authorSongs.push(song); saveAll(); showToast("Saved"); }
+  else { authorSongs=authorSongs.filter(x=>keyOf(x)!==keyOf(old)); if(!authorSongs.some(x=>keyOf(x)===keyOf(song))) authorSongs.push(song); saveAll(); const si=setlist.findIndex(x=>keyOf(x)===keyOf(old)); if(si>-1) setlist[si]=song; }
+  saveAll(); closeM(); $("search").value=""; render();
+};
+$("addBtn").onclick=()=>{ if(mode==="select"&&view==="main") doSave(); else openM("add",null); };
+$("list").addEventListener("click",e=>{
+  if(mode==="select"&&view==="main"){ const chk=e.target.closest("input[data-chk]"); if(chk){ const s=cur[+chk.dataset.chk]; const ix=tempSet.findIndex(x=>keyOf(x)===keyOf(s)); if(chk.checked){ if(ix===-1) tempSet.push(s); } else if(ix>-1) tempSet.splice(ix,1); $("count").textContent="Select songs - "+tempSet.length+" selected"; $("tabSetlist").textContent="Save ("+tempSet.length+")"; $("addBtn").textContent="Save ("+tempSet.length+")"; return; } return; }
+  const btn=e.target.closest("button"); if(!btn) return;
+  const d=btn.dataset.dot, ed=btn.dataset.edit, de=btn.dataset.del, ds=btn.dataset.delset;
+  if(d!==undefined){ e.stopPropagation(); const m=$("menu"+d); const was=m.classList.contains("open"); document.querySelectorAll(".menu").forEach(mm=>mm.classList.remove("open")); if(!was) m.classList.add("open"); return; }
+  if(ed!==undefined){ const s=cur[+ed]; openM("edit",s); return; }
+  if(de!==undefined){ const s=cur[+de]; authorSongs=authorSongs.filter(x=>keyOf(x)!==keyOf(s)); saveAll(); setlist=setlist.filter(x=>keyOf(x)!==keyOf(s)); saveAll(); render(); return; }
+  if(ds!==undefined){ setlist.splice(setlist.findIndex(x=>keyOf(x)===keyOf(cur[+ds])),1); saveAll(); render(); return; }
+});
+document.addEventListener("click",e=>{ if(!e.target.closest(".menu")&&!e.target.closest(".dot")) document.querySelectorAll(".menu").forEach(m=>m.classList.remove("open")); });
+$("copyTextBtn").onclick=()=>{ if(navigator.clipboard) navigator.clipboard.writeText(playlistText()).then(()=>showToast("Copied!")); $("shareModal").classList.remove("open"); };
+$("cancelShareBtn").onclick=()=>$("shareModal").classList.remove("open");
+try{ if(location.hash.startsWith("#playlist=")){ const data=JSON.parse(decodeURIComponent(location.hash.replace("#playlist=",""))); if(data.songs){ setlist=data.songs; if(data.name) playlistName=data.name; saveAll(); view="playlistPage"; showToast("Playlist loaded!"); } } }catch(e){}
+render();
+</script>
+</body>
+</html>
