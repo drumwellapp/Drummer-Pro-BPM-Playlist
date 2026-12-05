@@ -1,0 +1,4248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Banda Playlist</title>
+<style>
+  html{background:#0F172A}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{background:#0F172A;color:#fff;max-width:520px;margin:auto;height:100dvh;height:100svh;display:flex;flex-direction:column;overflow:hidden;padding-top:calc(24px + env(safe-area-inset-top))}
+  header{padding:8px 16px 0;flex-shrink:0;display:flex;align-items:center;gap:10px}
+  h1{font-size:25px;flex:1;line-height:1.1;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  p{font-size:11px;color:#94A3B8}
+  .musicIcon{width:46px;height:46px;min-width:46px;border-radius:14px;background:#6EE7B7;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 14px rgba(110,231,183,.35);padding:7px}
+  .musicIcon svg{width:100%;height:100%;display:block}
+  body.playlist-mode .musicIcon{display:none!important}
+  .back{width:34px;height:34px;min-width:34px;border-radius:50%;background:#1E293B;border:1px solid #334155;color:#fff;cursor:pointer;flex-shrink:0;display:none;align-items:center;justify-content:center}
+  .back svg{width:16px;height:16px}
+  .topActions{display:none;align-items:center;gap:6px;flex-shrink:0}
+  .topActions.show{display:flex}
+  .iconBtn{width:34px;height:34px;border-radius:50%;background:#1E293B;border:1px solid #334155;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .iconBtn:active{background:#6EE7B7;color:#000}
+  .iconBtn svg{width:17px;height:17px}
+  .topMenu{position:absolute;right:0;top:42px;background:#1E293B;border:1px solid #334155;border-radius:12px;display:none;z-index:999;min-width:180px;box-shadow:0 10px 25px rgba(0,0,0,.5)}
+  .topMenu.open{display:block}
+  .topMenu button{display:block;width:100%;text-align:left;padding:13px 14px;background:none;border:0;color:#fff;font-size:14px;font-weight:600}
+  .topMenu button.danger{color:#F87171}
+  #mainMenuWrap{display:none!important}
+  .tabs{display:flex;gap:8px;padding:6px 16px;flex-shrink:0}
+  .tab{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid #334155;background:#1E293B;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+  .tab.active{background:#6EE7B7;color:#000;border-color:#6EE7B7}
+  .tab.save{background:#6EE7B7;color:#000;border-color:#6EE7B7}
+  .search-wrap{position:relative;margin:0 16px 6px;flex-shrink:0;height:36px}
+  .search{width:100%;height:36px;padding:0 38px 0 12px;border-radius:999px;border:1px solid #334155;background:#1E293B;color:#fff;outline:none;font-size:13px}
+  .search::placeholder{color:#64748B}
+  .clearBtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:0;background:#334155;color:#fff;font-size:13px;font-weight:800;cursor:pointer;display:none;align-items:center;justify-content:center}
+  .clearBtn.show{display:flex}
+  .bulkBar{display:none;gap:8px;padding:0 16px 6px;flex-shrink:0}
+  .bulkBar.show{display:flex}
+  .bulkBtn{flex:1;height:36px;border-radius:999px;border:0;background:#6EE7B7;color:#000;font-weight:800;font-size:13px;cursor:pointer}
+  .bulkBtn.outline{background:#1E293B;color:#fff;border:1px solid #334155}
+  .list{flex:1;overflow-y:auto;padding:0 16px 4px;-webkit-overflow-scrolling:touch}
+  .song{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #1E293B;min-height:36px}
+  .song b{font-size:18px;font-weight:600;line-height:1.2}
+  .song span{font-size:11px;color:#94A3B8;display:block}
+  .r{position:relative;width:30px;text-align:center;flex-shrink:0}
+  .dot{background:none;border:0;cursor:grab;touch-action:none;min-width:44px;min-height:44px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}
+  .dot i{display:block;width:3px;height:3px;background:#fff;border-radius:50%}
+  .chk{width:20px;height:20px;accent-color:#6EE7B7;cursor:pointer}
+  .menu{position:absolute;right:0;top:32px;background:#1E293B;border:1px solid #334155;border-radius:12px;display:none;z-index:99;min-width:140px;box-shadow:0 10px 25px rgba(0,0,0,.5)}
+  .menu.open{display:block}
+  .menu button{display:block;width:100%;text-align:left;padding:13px 14px;background:none;border:0;color:#fff;font-size:14px;font-weight:600}
+  .add{width:calc(100% - 32px);margin:4px 16px calc(8px + env(safe-area-inset-bottom));padding:8px;border-radius:12px;border:1px dashed #334155;background:#0F172A;color:#fff;flex-shrink:0;font-size:13px}
+  .add.save{background:#6EE7B7;color:#000;border-style:solid;font-weight:800}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:flex-start;justify-content:center;z-index:9999;overflow-y:auto;padding-top:calc(12px + env(safe-area-inset-top))}
+  .modal.open{display:flex}
+  .sheet{background:#1E293B;width:100%;max-width:520px;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));border-radius:0 0 20px 20px}
+  .sheet input,.sheet textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#0F172A;color:#fff;margin-bottom:8px;font-size:16px}
+  .sheet textarea{min-height:140px;resize:vertical}
+  .sheet label{font-size:14px;color:#E2E8F0;display:block;margin:4px 0 6px}
+  .sheet h3{font-size:20px;margin-bottom:8px}
+  .save{width:100%;padding:14px;border-radius:12px;border:0;background:#6EE7B7;font-weight:800;font-size:16px}
+  .cancel{width:100%;padding:12px;border-radius:12px;border:0;background:#334155;color:#fff;margin-top:8px}
+  .empty{padding:30px 10px;text-align:center;color:#94A3B8;font-size:14px;line-height:1.6}
+  .num{width:22px;font-size:13px;color:#94A3B8;font-weight:600;flex-shrink:0;margin-right:6px;text-align:center}
+  .floatSong{position:fixed;left:16px;right:16px;z-index:500;background:#1E293B;border:1px solid #6EE7B7;border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.6);pointer-events:none}
+  .floatSong b{font-size:18px;font-weight:600}
+  .ph{height:36px;border:1px dashed #6EE7B7;border-radius:8px;margin:1px 0}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#6EE7B7;color:#000;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;z-index:10001;display:none;white-space:nowrap}
+  .toast.show{display:block}
+  .shareOpt{width:100%;padding:15px 14px;border-radius:12px;border:1px solid #334155;background:#0F172A;color:#fff;margin-bottom:8px;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+  .shareOpt:active{background:#6EE7B7;color:#000}
+  .shareLabel{font-size:11px;color:#94A3B8;letter-spacing:1px;margin:12px 0 6px;font-weight:800}
+  .tempBadge{font-size:9px;background:#F59E0B;color:#000;padding:2px 6px;border-radius:999px;font-weight:800;margin-left:6px;vertical-align:middle}
+  .authorBox{border:1px dashed #334155;border-radius:12px;padding:10px;margin-top:4px;margin-bottom:10px}
+  .lockIcon{font-size:13px;color:#475569}
+  .seg{display:flex;gap:8px;margin-bottom:10px}
+  .seg button{flex:1;height:38px;border-radius:999px;border:1px solid #334155;background:#0F172A;color:#fff;font-weight:700;font-size:13px}
+  .seg button.active{background:#6EE7B7;color:#000;border-color:#6EE7B7}
+  body.playlist-mode #underAdd{ display:none !important; }
+
+/* Responsive layout for Android tablets and iPad */
+@media (min-width: 700px) {
+  html, body { min-height: 100%; }
+  body {
+    width: 100%;
+    max-width: 1100px;
+    height: 100dvh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: max(28px, env(safe-area-inset-top)) 28px max(16px, env(safe-area-inset-bottom));
+  }
+  header { padding: 12px 8px 4px; gap: 16px; }
+  h1 { font-size: clamp(28px, 3vw, 36px); }
+  p { font-size: 13px; }
+  .musicIcon { width: 54px; height: 54px; min-width: 54px; }
+  .back, .iconBtn { width: 44px; height: 44px; }
+  .iconBtn svg { width: 20px; height: 20px; }
+  .tabs { gap: 12px; padding: 14px 8px 12px; }
+  .tab { height: 48px; font-size: 16px; }
+  .search-wrap { margin: 0 8px 12px; height: 48px; }
+  .search { height: 48px; padding-left: 18px; font-size: 17px !important; }
+  .clearBtn { width: 32px; height: 32px; right: 10px; font-size: 16px; }
+  .bulkBar { padding: 0 8px 12px; gap: 12px; }
+  .bulkBtn { height: 46px; font-size: 15px; }
+  .list { padding: 0 8px 12px; }
+  .song { min-height: 58px; padding: 9px 12px; }
+  .song b { font-size: clamp(18px, 2vw, 22px); }
+  .song span { font-size: 13px; margin-top: 3px; }
+  .r { width: 48px; }
+  .dot { min-width: 48px; min-height: 48px; }
+  .dot i { width: 4px; height: 4px; }
+  .chk { width: 24px; height: 24px; }
+  .add { width: calc(100% - 16px); margin: 10px 8px 12px; padding: 14px; font-size: 16px; }
+  #underAdd { font-size: 12px !important; padding-bottom: 4px; }
+  #playlistHint { font-size: 12px !important; bottom: 12px !important; }
+  .sheet { max-width: 620px; padding: 28px; border-radius: 18px; margin: 24px; }
+  .modal { align-items: center; padding: 24px; }
+  .sheet h3 { font-size: 24px; margin-bottom: 16px; }
+  .sheet label { font-size: 16px; }
+  .sheet input, .sheet textarea { padding: 16px; font-size: 18px; }
+  .save, .cancel { padding: 16px; font-size: 17px; }
+  .shareOpt { padding: 17px; font-size: 17px; }
+  .floatSong { left: max(28px, calc((100vw - 1040px) / 2)); right: max(28px, calc((100vw - 1040px) / 2)); padding: 14px 18px; }
+}
+@media (min-width: 700px) and (orientation: landscape) {
+  body { max-width: 1280px; padding-left: 40px; padding-right: 40px; }
+  .list { padding-left: 16px; padding-right: 16px; }
+  .tabs, .search-wrap, .bulkBar { max-width: 100%; }
+}
+@media (min-width: 700px) and (max-height: 600px) {
+  body { padding-top: max(10px, env(safe-area-inset-top)); }
+  header { padding-top: 4px; }
+  .musicIcon { width: 42px; height: 42px; min-width: 42px; }
+  .tabs { padding-top: 6px; padding-bottom: 6px; }
+  .tab { height: 40px; }
+  .search-wrap { height: 40px; margin-bottom: 6px; }
+  .search { height: 40px; }
+  .song { min-height: 48px; }
+}
+
+
+/* Phone layout: retain the original compact mobile design on smaller screens */
+@media (max-width: 699px) {
+  html, body { width: 100%; min-width: 0; }
+  body {
+    max-width: 520px;
+    min-height: 100dvh;
+    min-height: 100svh;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  header, .tabs, .search-wrap, .bulkBar, .list, .add { min-width: 0; }
+  h1 { min-width: 0; font-size: clamp(20px, 6vw, 25px); }
+  .song { gap: 6px; }
+  .song b { overflow-wrap: anywhere; }
+  .sheet { width: 100%; max-width: 520px; }
+  .modal { padding-left: 0; padding-right: 0; }
+}
+@media (max-width: 380px) {
+  header { gap: 7px; padding-left: 12px; padding-right: 12px; }
+  .musicIcon { width: 40px; height: 40px; min-width: 40px; }
+  h1 { font-size: 20px; }
+  .tabs { padding-left: 12px; padding-right: 12px; gap: 6px; }
+  .tab { font-size: 12px; }
+  .search-wrap { margin-left: 12px; margin-right: 12px; }
+  .list { padding-left: 12px; padding-right: 12px; }
+  .song b { font-size: 16px; }
+  .add { width: calc(100% - 24px); margin-left: 12px; margin-right: 12px; }
+}
+@media (max-width: 699px) and (orientation: landscape) and (max-height: 500px) {
+  body { padding-top: max(6px, env(safe-area-inset-top)); }
+  header { padding-top: 2px; }
+  .musicIcon { width: 38px; height: 38px; min-width: 38px; }
+  .tabs { padding-top: 4px; padding-bottom: 4px; }
+  .tab, .search-wrap, .search { height: 32px; }
+  .search-wrap { margin-bottom: 4px; }
+  .song { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+}
+
+
+/* Desktop layout: use the available monitor width while keeping content centered */
+@media (min-width: 1200px) {
+  html, body { width: 100%; min-width: 0; }
+  body {
+    width: min(100%, 1500px);
+    max-width: 1500px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 30px clamp(40px, 5vw, 80px) 22px;
+  }
+  header { padding: 14px 12px 8px; gap: 18px; }
+  h1 { font-size: clamp(32px, 2.4vw, 42px); }
+  p { font-size: 14px; }
+  .musicIcon { width: 60px; height: 60px; min-width: 60px; }
+  .back, .iconBtn { width: 48px; height: 48px; }
+  .iconBtn svg { width: 22px; height: 22px; }
+  .tabs { gap: 16px; padding: 18px 12px 14px; }
+  .tab { height: 52px; font-size: 17px; }
+  .search-wrap { height: 52px; margin: 0 12px 14px; }
+  .search { height: 52px; padding-left: 20px; font-size: 18px !important; }
+  .clearBtn { width: 34px; height: 34px; }
+  .bulkBar { padding: 0 12px 14px; gap: 14px; }
+  .bulkBtn { height: 48px; font-size: 16px; }
+  .list { padding: 0 12px 16px; }
+  .song { min-height: 64px; padding: 11px 16px; }
+  .song b { font-size: clamp(20px, 1.5vw, 24px); }
+  .song span { font-size: 14px; }
+  .r { width: 54px; }
+  .dot { min-width: 52px; min-height: 52px; }
+  .add { width: calc(100% - 24px); margin: 12px 12px 14px; padding: 16px; font-size: 17px; }
+  #underAdd { font-size: 13px !important; }
+  #playlistHint { font-size: 12px !important; bottom: 14px !important; }
+  .sheet { max-width: 680px; padding: 32px; }
+  .floatSong { left: max(80px, calc((100vw - 1340px) / 2)); right: max(80px, calc((100vw - 1340px) / 2)); padding: 16px 22px; }
+}
+
+@media (min-width: 1200px) and (max-height: 750px) {
+  body { padding-top: 14px; padding-bottom: 12px; }
+  header { padding-top: 6px; }
+  .tabs { padding-top: 8px; padding-bottom: 8px; }
+  .tab, .search-wrap, .search { height: 42px; }
+  .search-wrap { margin-bottom: 8px; }
+  .song { min-height: 50px; padding-top: 7px; padding-bottom: 7px; }
+  .add { margin-top: 6px; margin-bottom: 6px; padding: 10px; }
+}
+
+
+/* Chrome Android "Desktop site" can report a narrow CSS viewport even on a wide screen.
+   Expand the app at medium widths instead of keeping the 520px phone frame. */
+@media (min-width: 500px) {
+  html, body { width: 100%; min-width: 0; }
+  body {
+    width: 100%;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(16px, 3vw, 40px);
+    padding-right: clamp(16px, 3vw, 40px);
+  }
+  header { padding-left: 8px; padding-right: 8px; }
+  .tabs, .bulkBar { width: 100%; }
+  .search-wrap { margin-left: 8px; margin-right: 8px; }
+  .list { width: 100%; padding-left: 8px; padding-right: 8px; }
+  .add { max-width: none; }
+  .sheet { width: min(100%, 620px); }
+}
+@media (min-width: 500px) and (max-width: 699px) {
+  h1 { font-size: clamp(22px, 4vw, 30px); }
+  .song { min-height: 50px; }
+  .song b { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="back" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
+  <div class="musicIcon" id="musicIcon"><svg viewBox="0 0 100 100" fill="#0F172A"><ellipse cx="22" cy="78" rx="14" ry="10" transform="rotate(-20 22 78)"/><rect x="30" y="10" width="6" height="68" rx="3"/><path d="M30 10 C48 10 58 22 56 40 C55 52 48 60 40 62 C48 50 48 32 40 20 C37 16 33 12 30 10 Z"/><rect x="56" y="12" width="36" height="9" rx="4.5"/><rect x="56" y="34" width="36" height="9" rx="4.5"/><rect x="56" y="56" width="36" height="9" rx="4.5"/><rect x="56" y="78" width="36" height="9" rx="4.5"/></svg></div>
+  <div style="flex:1;min-width:0"><h1 id="headTitle">Banda Playlist</h1><p id="count">Loading...</p></div>
+  <div class="topActions" id="topActions">
+    <button class="iconBtn" id="shareBtn" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg></button>
+    <div style="position:relative"><button class="iconBtn" id="playlistMenuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+    <div class="topMenu" id="topMenu"><button id="renamePlaylistBtn">Rename Playlist</button><button id="removePlaylistBtn" class="danger">Remove Playlist</button></div></div>
+  </div>
+  <div style="position:relative" id="mainMenuWrap"><button class="iconBtn" id="mainMenuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  <div class="topMenu" id="mainMenu"><button id="signInBtn">Sign In as Author</button><button id="signOutBtn" style="display:none">Sign Out</button></div></div>
+</header>
+
+<div class="tabs" id="tabs"><button class="tab active" id="tabPlaylist">Playlist</button><button class="tab" id="tabSetlist">+ Create Setlist</button></div>
+<div class="search-wrap" id="searchWrap"><input id="search" class="search"  style="font-size:16px;"placeholder="Search song or artist..."><button class="clearBtn" id="clearBtn">X</button></div>
+<div class="bulkBar" id="bulkBar"><button class="bulkBtn" id="addAllBtn">+ Add All Shown</button><button class="bulkBtn outline" id="clearAllBtn">Clear All</button></div>
+<div id="list" class="list">Loading...</div>
+<div id="playlistHint" style="position:fixed;left:0;right:0;bottom:9px;z-index:20;width:100%;text-align:center;font-size:10px;color:#94A3B8;padding:10px 0px;background:#0F172A;">Long press 3 dot to drag drop reorder</div>
+<button class="add" id="addBtn">+ Add Song</button>
+<div id="underAdd" style="width:100%;text-align:center;font-size:10px;color:#94A3B8;"> DrumwellApp • For Musicians </div>
+<div class="modal" id="m"><div class="sheet">
+  <h3 id="mt">Add Song</h3>
+  <label>Song Title</label><input id="t" placeholder="Song Title">
+  <label>Artist Name</label><input id="a" placeholder="Artist Name">
+  <button class="save" id="saveBtn">Save</button><button class="cancel" id="cancelBtn">Cancel</button>
+</div></div>
+<div class="modal" id="m2"><div class="sheet"><h3>Rename Playlist</h3><label>Playlist Name</label><input id="pn"><button class="save" id="savePlaylistBtn">Save</button><button class="cancel" id="cancelPlaylistBtn">Cancel</button></div></div>
+<div class="modal" id="shareModal"><div class="sheet"><h3>Share Playlist</h3><p style="font-size:13px;color:#94A3B8;margin-bottom:12px" id="shareSub">Playlist • 0 songs</p><button class="shareOpt" id="copyTextBtn">Copy Text</button><button class="shareOpt" id="shareTextMessenger">Share to Messenger (as text)</button><button class="shareOpt" id="shareTextWhatsapp">Share to WhatsApp (as text)</button><button class="shareOpt" id="shareLinkMessenger">Share Link to Messenger</button><button class="shareOpt" id="shareLinkWhatsapp">Share Link to WhatsApp</button><button class="cancel" id="cancelShareBtn">Cancel</button></div></div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+/* Normal Library - no Author / no PIN */
+const titleCase = s => s.toLowerCase().replace(/(^|\s|-|\(|\/)([a-z])/g,(m,p1,p2)=>p1+p2.toUpperCase());
+const keyOf = s => (s.title+"||"+s.artist).toUpperCase();
+const RAW = `OUT OF REACH|Gabrielle
+SWAY|Bic Runga
+TORN|Natalie Imbruglia
+DREAMS|Fleetwood Mac
+THANK YOU|Dido
+KISS ME|Sixpence None The Richer
+HEY|Unknown
+I LOVE YOU ALWAYS FOREVER|Donna Lewis
+SET FIRE|Adele
+UNSTOPABLE|Sia
+JUST LIKE A PILL|Pink
+BITCH|Meredith Brooks
+YOU OUGHTA KNOW|Alanis Morissette
+HAND IN MY POCKET|Alanis Morissette
+FLOWERS|Miley Cyrus
+DANCE MONKEY|Tones And I
+CHEAP THRILLS|Sia
+ROLLING IN THE DEEP|Adele
+ROAR|Katy Perry
+LOVE YOU LIKE A LOVE SONG|Selena Gomez
+CUPID|Fifty Fifty
+LOVE STORY|Taylor Swift
+SHAKE IT OFF|Taylor Swift
+MASTERPIECE|Jessie J
+COLD HEART|Elton John & Dua Lipa
+LIKE A VIRGIN|Madonna
+MATERIAL GIRL|Madonna
+GIRL JUST WANNA HAVE FUN|Cyndi Lauper
+SELF CONTROL|Laura Branigan
+NOTHINGS GONNA STOP|Starship
+ALL I WANNA DO|Sheryl Crow
+HEAVEN IS A PLACE ON EARTH|Belinda Carlisle
+CRUISIN|Smokey Robinson
+ISLAND IN THE STREAM|Kenny Rogers & Dolly Parton
+ITS A HEARTACHE|Bonnie Tyler
+HAVE YOU EVER SEEN THE RAIN|Creedence Clearwater Revival
+PROUD MARY|Creedence Clearwater Revival
+LEVITATING|Dua Lipa
+BREATHLESS|The Corrs
+ROYALS|Lorde
+IDGAF|Dua Lipa
+KARMA|Taylor Swift
+2002|Anne-Marie
+CLOSER|The Chainsmokers
+DONT LET ME DOWN|The Chainsmokers
+THE ONE THAT GOT AWAY|Katy Perry
+LAST FRIDAY NIGHT|Katy Perry
+RIVER|Miley Cyrus
+IF WE EVER BROKE UP|Mae Stephens
+APT|Rose & Bruno Mars
+PARTY IN THE USA|Miley Cyrus
+CALIFORNIA GURLS|Katy Perry
+ABOUT DAMN TIME|Lizzo
+KISS IT BETTER|Rihanna
+TRAINING SEASONS|Dua Lipa
+BLACK MAGIC|Little Mix
+KINGS AND QUEENS|Ava Max
+BETTE DAVIS EYES|Kim Carnes
+FRIENDS|Justin Bieber
+RATHER BE|Clean Bandit
+HEY MAMA|David Guetta
+WHERE HAVE YOU BEEN|Rihanna
+WE FOUND LOVE|Rihanna
+I LOVE THE NIGHTLIFE|Alicia Bridges
+I WANNA DANCE WITH SOMEBODY|Whitney Houston
+SNM|Rihanna
+PLS DONT STOP THE MUSIC|Rihanna
+PAPI|Jennifer Lopez
+ON THE FLOOR|Jennifer Lopez
+DANCE AGAIN|Jennifer Lopez
+HOTSTUFF|Donna Summer
+TITANIUM|David Guetta & Sia
+SAXOBEAT|Alexandra Stan
+EMERGENCY|Icona Pop
+CLAP SNAP|Icona Pop
+HOT AND COLD|Katy Perry
+BREAKFREE|Ariana Grande
+WHENEVER WHEREVER|Shakira
+WAKA WAKA|Shakira
+ME TOO|Meghan Trainor
+DANCING QUEEN|ABBA
+BUTTERCUP|Jack Stauber
+DONT START NOW|Dua Lipa
+PHYSICAL|Dua Lipa
+TELEPHONE LONG DISTANCE LOVE AFFAIR|Sheena Easton
+BAD ROMANCE|Lady Gaga
+CANT GET YOU OUT OF MY HEAD|Kylie Minogue
+WHY|Annie Lennox
+FAME|Irene Cara
+WAITING FOR TONIGHT|Jennifer Lopez
+BELIEVE|Cher
+GET THE PARTY STARTED|Pink
+TREASURE|Bruno Mars
+STARSHIP|Nicki Minaj
+DOMINO|Jessie J
+BURNIN UP|Jonas Brothers
+ONLY GIRL|Rihanna
+WHINE UP|Kat DeLuna
+SELENA MEDLEY|Selena
+JAIHO|A.R. Rahman
+SECRET LOVE SONG|Little Mix
+ALMOST OVER YOU|Sheena Easton
+TONIGHT I GIVE IN|Angela Bofill
+PIANO IN THE DARK|Brenda Russell
+MY IMMORTAL|Evanescence
+CALIFORNIA KING BED|Rihanna
+AFTER ALL|Cher & Peter Cetera
+I SURRENDER|Celine Dion
+HOW DO I LIVE|LeAnn Rimes
+YOURE STILL THE ONE|Shania Twain
+ANGEL BABY|Troye Sivan
+SECRET|Madonna
+SEPARATE WAYS|Journey
+I REMEMBER YOU|Skid Row
+WHATS UP|4 Non Blondes
+SOMEONE LIKE YOU|Adele
+STARTING OVER AGAIN|Natalie Cole
+ALL I ASK|Adele
+HELLO|Adele
+EASY ON ME|Adele
+IM WITH YOU|Avril Lavigne
+WRECKING BALL|Miley Cyrus
+THE CLIMB|Miley Cyrus
+ONLY HOPE|Mandy Moore
+BREAKAWAY|Kelly Clarkson
+WHEN I LOOK AT YOU|Miley Cyrus
+BECAUSE OF YOU|Kelly Clarkson
+ALL THIS TIME|Tiffany
+ALONE|Heart
+WHAT ABOUT LOVE|Heart
+SPENDING MY TIME|Roxette
+THESE DREAMS|Heart
+IT MUST HAVE BEEN LOVE|Roxette
+DIDNT WE ALMOST HAVE IT ALL|Whitney Houston
+SOMETIMES LOVE JUST AINT|Patty Smyth
+I WILL ALWAYS LOVE YOU|Whitney Houston
+MISS YOU LIKE CRAZY|Natalie Cole
+THERE YOULL BE|Faith Hill
+MAYBE THIS TIME|Sarah Geronimo
+MAKE IT REAL|The Jets
+YOU GOT IT ALL|The Jets
+INSENSITIVE|Jann Arden
+CLOSE TO YOU|The Carpenters
+WONT LAST A DAY WITHOUT YOU|The Carpenters
+YESTERDAY ONCE MORE|The Carpenters
+NEED YOU NOW|Lady A
+NEVER ENOUGH|Loren Allred
+HOPELESSLY DEVOTED|Olivia Newton-John
+BURN|Usher
+GET HERE|Oleta Adams
+CRAZY FOR YOU|Madonna
+I FINALLY FOUND SOMEONE|Barbra Streisand & Bryan Adams
+ALWAYS|Bon Jovi
+IF I EVER FALL INLOVE|Shai
+TELL HIM|Barbra Streisand & Celine Dion
+TWO LESS LONELY|Air Supply
+CRAZIER|Taylor Swift
+I COULD NOT ASK FOR MORE|Edwin McCain
+SIDE TO SIDE|Ariana Grande
+UNDERNEATH IT ALL|No Doubt
+STARS ARE BLIND|Paris Hilton
+PRICE TAG|Jessie J
+SOLO|Jennie
+BRING ME TO LIFE|Evanescence
+TORNIQUET|Evanescence
+ZOMBIE|The Cranberries
+THATS WHAT YOU GET|Paramore
+BLACK CAT|Janet Jackson
+I LOVE ROCK AND ROLL|Joan Jett
+CALL ME|Blondie
+BAD NAME|Bon Jovi
+LIVIN ON A PRAYER|Bon Jovi
+ITS MY LIFE|Bon Jovi
+ANAK|Freddie Aguilar
+HULING SAYAW|Kamikazee
+DANGEROUS|Michael Jackson
+UNHOLY|Sam Smith
+SWEET CHILD OF MINE|Guns N Roses
+WE BUILT THIS CITY|Starship
+SIMPLY THE BEST|Tina Turner
+UNSTOPPABLE|Sia
+IKAW|Yeng Constantino
+PUSONG LIGAW|Jona
+BULONG|Kitchie Nadal
+HINDI NA NGA|This Band
+DI NA MULI|The Ransom
+SELOS|Shaira
+AMAKABOGERA|Maymay Entrata
+SPAGETI|Sexbomb Girls
+IKAW AT AKO|Tj Monterde & Moira
+AKAP|Sunkissed Lola
+SUNDO|Imago
+BAKIT NGA BA MAHAL KITA|Kyla
+AT ANG HIRAP|Angeline Quinto
+AKIN KA NALANG|Morissette
+AKO NALANG|Zia Quizon
+EWAN|Apo Hiking Society
+BABALIK SAYO|Moira
+KAHIT AYAW MO NA|This Band
+SPOLARIUM|Eraserheads
+HINDI TAYO PWEDE|The Juans
+MANILA GIRL|Put3ska
+PAUBAYA|Moira
+DI LANG IKAW|Juris
+BASANG BASA SA ULAN|Aegis
+SAYANG NA SAYANG|Aegis
+LUHA|Aegis
+HALIK|Aegis
+MADE IN INDIA|Alisha Chinai
+3 DAQAT|Abu
+SALMA YA SALAMA|Dalida
+ENTA EIH|Nancy Ajram
+CHASING PAVEMENTS|Adele
+SKYFALL|Adele
+RUMOUR HAS IT|Adele
+WHEN WE WERE YOUNG|Adele
+MAKE YOU FEEL MY LOVE|Adele
+HOMETOWN GLORY|Adele
+SEND MY LOVE|Adele
+WATER UNDER THE BRIDGE|Adele
+LOVE IN THE DARK|Adele
+TURNING TABLES|Adele
+I MISS YOU|Adele
+SUMMER OF 69|Bryan Adams
+EVERYTHING I DO|Bryan Adams
+HEAVEN|Bryan Adams
+RUN TO YOU|Bryan Adams
+CUTS LIKE A KNIFE|Bryan Adams
+PLEASE FORGIVE ME|Bryan Adams
+HAVE YOU EVER REALLY LOVED A WOMAN|Bryan Adams
+STRAIGHT FROM THE HEART|Bryan Adams
+ALL FOR LOVE|Bryan Adams
+CANT STOP THIS THING WE STARTED|Bryan Adams
+HEAT OF THE NIGHT|Bryan Adams
+ONE NIGHT LOVE AFFAIR|Bryan Adams
+ITS ONLY LOVE|Bryan Adams
+LETS MAKE A NIGHT TO REMEMBER|Bryan Adams
+THE ONLY THING THAT LOOKS GOOD ON ME IS YOU|Bryan Adams
+WHEN YOURE GONE|Bryan Adams
+CLOUD NUMBER NINE|Bryan Adams
+HERE I AM|Bryan Adams
+BACK TO YOU|Bryan Adams
+DO I HAVE TO SAY THE WORDS|Bryan Adams
+ENTER SANDMAN|Metallica
+NOTHING ELSE MATTERS|Metallica
+MASTER OF PUPPETS|Metallica
+ONE|Metallica
+FADE TO BLACK|Metallica
+FOR WHOM THE BELL TOLLS|Metallica
+SEEK AND DESTROY|Metallica
+CREEPING DEATH|Metallica
+SAD BUT TRUE|Metallica
+THE UNFORGIVEN|Metallica
+WHEREVER I MAY ROAM|Metallica
+WHISKEY IN THE JAR|Metallica
+FUEL|Metallica
+RIDE THE LIGHTNING|Metallica
+BATTERY|Metallica
+WELCOME HOME SANITARIUM|Metallica
+UNTIL IT SLEEPS|Metallica
+THE MEMORY REMAINS|Metallica
+TURN THE PAGE|Metallica
+DREAM ON|Aerosmith
+SWEET EMOTION|Aerosmith
+WALK THIS WAY|Aerosmith
+I DONT WANT TO MISS A THING|Aerosmith
+CRAZY|Aerosmith
+CRYIN|Aerosmith
+AMAZING|Aerosmith
+LIVIN ON THE EDGE|Aerosmith
+JANIES GOT A GUN|Aerosmith
+LOVE IN AN ELEVATOR|Aerosmith
+DUDE LOOKS LIKE A LADY|Aerosmith
+ANGEL|Aerosmith
+WHAT IT TAKES|Aerosmith
+RAG DOLL|Aerosmith
+PINK|Aerosmith
+JADED|Aerosmith
+BACK IN THE SADDLE|Aerosmith
+I REMEMBER YOU|Skid Row
+18 AND LIFE|Skid Row
+YOUTH GONE WILD|Skid Row
+MONKEY BUSINESS|Skid Row
+WASTED TIME|Skid Row
+IN A DARKENED ROOM|Skid Row
+QUICKSAND JESUS|Skid Row
+SLAVE TO THE GRIND|Skid Row
+PEACE OF ME|Skid Row
+BIG GUNS|Skid Row
+PIECE OF ME|Skid Row
+SWINGIN' IN THE BACKYARD|Skid Row
+MUDKICKER|Skid Row
+FOREVER|Skid Row
+BREAKING DOWN|Skid Row
+GHOST|Skid Row
+INTO ANOTHER|Skid Row
+BEAT YOURSELF BLIND|Skid Row
+GET THE F**K OUT|Skid Row
+SWEET LITTLE SISTER|Skid Row
+KILITI|Baywalk Bodies
+BOOM TARAT TARAT|Baywalk Bodies
+CACA|Baywalk Bodies
+WAG KANG MAGTATAKA|Baywalk Bodies
+SAYAW KILITI|Baywalk Bodies
+KILITI (REMIX)|Baywalk Bodies
+PUSO MO|Baywalk Bodies
+BOOM BOOM|Baywalk Bodies
+SAYAW NA|Baywalk Bodies
+TARAT TARAT|Baywalk Bodies
+LAST CHILD|Aerosmith
+DRAW THE LINE|Aerosmith
+MAMA KIN|Aerosmith
+YOU GIVE LOVE A BAD NAME|Bon Jovi
+WANTED DEAD OR ALIVE|Bon Jovi
+BAD MEDICINE|Bon Jovi
+ILL BE THERE FOR YOU|Bon Jovi
+BORN TO BE MY BABY|Bon Jovi
+BED OF ROSES|Bon Jovi
+IN THESE ARMS|Bon Jovi
+KEEP THE FAITH|Bon Jovi
+RUNAWAY|Bon Jovi
+BLAZE OF GLORY|Bon Jovi
+WHO SAYS YOU CANT GO HOME|Bon Jovi
+LAY YOUR HANDS ON ME|Bon Jovi
+SOMEDAY ILL BE SATURDAY NIGHT|Bon Jovi
+THESE DAYS|Bon Jovi
+THIS AINT A LOVE SONG|Bon Jovi
+HAVE A NICE DAY|Bon Jovi
+BLOOD ON BLOOD|Bon Jovi
+MAKE A MEMORY|Bon Jovi
+JUST THE WAY YOU ARE|Bruno Mars
+GRENADE|Bruno Mars
+LOCKED OUT OF HEAVEN|Bruno Mars
+WHEN I WAS YOUR MAN|Bruno Mars
+24K MAGIC|Bruno Mars
+MARRY YOU|Bruno Mars
+THE LAZY SONG|Bruno Mars
+COUNT ON ME|Bruno Mars
+TALKING TO THE MOON|Bruno Mars
+VERSACE ON THE FLOOR|Bruno Mars
+THATS WHAT I LIKE|Bruno Mars
+UPTOWN FUNK|Mark Ronson & Bruno Mars
+FINESSE|Bruno Mars
+IT WILL RAIN|Bruno Mars
+DIE WITH A SMILE|Lady Gaga & Bruno Mars
+LEAVE THE DOOR OPEN|Silk Sonic
+SMOKIN OUT THE WINDOW|Silk Sonic
+POKER FACE|Lady Gaga
+JUST DANCE|Lady Gaga
+PAPARAZZI|Lady Gaga
+ALEJANDRO|Lady Gaga
+TELEPHONE|Lady Gaga
+BORN THIS WAY|Lady Gaga
+JUDAS|Lady Gaga
+THE EDGE OF GLORY|Lady Gaga
+APPLAUSE|Lady Gaga
+SHALLOW|Lady Gaga
+ALWAYS REMEMBER US THIS WAY|Lady Gaga
+MILLION REASONS|Lady Gaga
+RAIN ON ME|Lady Gaga
+STUPID LOVE|Lady Gaga
+LOVEGAME|Lady Gaga
+BLOODY MARY|Lady Gaga
+HOLD MY HAND|Lady Gaga
+DONT STOP BELIEVIN|Journey
+FAITHFULLY|Journey
+OPEN ARMS|Journey
+ANY WAY YOU WANT IT|Journey
+WHOS CRYING NOW|Journey
+WHEEL IN THE SKY|Journey
+LIGHTS|Journey
+LOVIN TOUCHIN SQUEEZIN|Journey
+ONLY THE YOUNG|Journey
+GIRL CANT HELP IT|Journey
+SEND HER MY LOVE|Journey
+BE GOOD TO YOURSELF|Journey
+WHEN YOU LOVE A WOMAN|Journey
+ASK THE LONELY|Journey
+ILL BE ALRIGHT WITHOUT YOU|Journey
+AFRICA|Toto
+ROSANNA|Toto
+HOLD THE LINE|Toto
+ILL BE OVER YOU|Toto
+STOP LOVING YOU|Toto
+GEORGY PORGY|Toto
+PAMELA|Toto
+99|Toto
+I WONT HOLD YOU BACK|Toto
+I WILL REMEMBER|Toto
+STRANGER IN TOWN|Toto
+ILL SUPPLY THE LOVE|Toto
+WITHOUT YOUR LOVE|Toto
+BOHEMIAN RHAPSODY|Queen
+ANOTHER ONE BITES THE DUST|Queen
+KILLER QUEEN|Queen
+FAT BOTTOMED GIRLS|Queen
+BICYCLE RACE|Queen
+YOURE MY BEST FRIEND|Queen
+DONT STOP ME NOW|Queen
+SAVE ME|Queen
+CRAZY LITTLE THING CALLED LOVE|Queen
+SOMEBODY TO LOVE|Queen
+NOW IM HERE|Queen
+GOOD OLD FASHIONED LOVER BOY|Queen
+PLAY THE GAME|Queen
+FLASH|Queen
+SEVEN SEAS OF RHYE|Queen
+WE WILL ROCK YOU|Queen
+WE ARE THE CHAMPIONS|Queen
+A KIND OF MAGIC|Queen
+UNDER PRESSURE|Queen
+RADIO GA GA|Queen
+I WANT IT ALL|Queen
+I WANT TO BREAK FREE|Queen
+INNUENDO|Queen
+ITS A HARD LIFE|Queen
+BREAKTHRU|Queen
+WHO WANTS TO LIVE FOREVER|Queen
+THE SHOW MUST GO ON|Queen
+ONE VISION|Queen
+HAMMER TO FALL|Queen
+FRIENDS WILL BE FRIENDS|Queen
+LOVE OF MY LIFE|Queen
+TIE YOUR MOTHER DOWN|Queen
+SEPTEMBER|Earth Wind & Fire
+BOOGIE WONDERLAND|Earth Wind & Fire
+LETS GROOVE|Earth Wind & Fire
+SHINING STAR|Earth Wind & Fire
+REASONS|Earth Wind & Fire
+FANTASY|Earth Wind & Fire
+AFTER THE LOVE HAS GONE|Earth Wind & Fire
+GOT TO GET YOU INTO MY LIFE|Earth Wind & Fire
+SING A SONG|Earth Wind & Fire
+THATS THE WAY OF THE WORLD|Earth Wind & Fire
+SERPENTINE FIRE|Earth Wind & Fire
+CANT HIDE LOVE|Earth Wind & Fire
+GETAWAY|Earth Wind & Fire
+SATURDAY NITE|Earth Wind & Fire
+MIGHTY MIGHTY|Earth Wind & Fire
+DEVOTION|Earth Wind & Fire
+IN THE STONE|Earth Wind & Fire
+FALL IN LOVE WITH ME|Earth Wind & Fire
+NEW RULES|Dua Lipa
+BE THE ONE|Dua Lipa
+ONE KISS|Dua Lipa
+ELECTRICITY|Dua Lipa
+BREAK MY HEART|Dua Lipa
+HALLUCINATE|Dua Lipa
+WERE GOOD|Dua Lipa
+LOVE AGAIN|Dua Lipa
+DANCE THE NIGHT|Dua Lipa
+HOUDINI|Dua Lipa
+ILLUSION|Dua Lipa
+SCARED TO BE LONELY|Dua Lipa
+HOTTER THAN HELL|Dua Lipa
+BLOW YOUR MIND|Dua Lipa
+PRISONER|Dua Lipa
+PON DE REPLAY|Rihanna
+UMBRELLA|Rihanna
+RUDE BOY|Rihanna
+WHATS MY NAME|Rihanna
+LOVE THE WAY YOU LIE|Rihanna
+STAY|Rihanna
+DIAMONDS|Rihanna
+TAKE A BOW|Rihanna
+HATE THAT I LOVE YOU|Rihanna
+REHAB|Rihanna
+SHUT UP AND DRIVE|Rihanna
+NEEDED ME|Rihanna
+WORK|Rihanna
+LOVE ON THE BRAIN|Rihanna
+FOUR FIVE SECONDS|Rihanna
+THIS IS WHAT YOU CAME FOR|Rihanna
+POUR IT UP|Rihanna
+WILD THOUGHTS|DJ Khaled & Rihanna
+LIFT ME UP|Rihanna
+IF YOU HAD MY LOVE|Jennifer Lopez
+LOVE DONT COST A THING|Jennifer Lopez
+Low|Flo Rida, T-Pain
+Right Round|Flo Rida, Kesha
+Whistle|Flo Rida
+Good Feeling|Flo Rida
+Wild Ones|Flo Rida, Sia
+Club Can't Handle Me|Flo Rida, David Guetta
+Sugar|Flo Rida, Wynter Gordon
+In The Ayer|Flo Rida, will.i.am
+My House|Flo Rida
+G.D.F.R.|Flo Rida, Sage The Gemini, Lookas
+I Cry|Flo Rida
+Turn Around (5, 4, 3, 2, 1)|Flo Rida
+How I Feel|Flo Rida
+Let It Roll|Flo Rida
+I Don't Like It, I Love It|Flo Rida, Robin Thicke, Verdine White
+Elevator|Flo Rida, Timbaland
+Touch N Go|Flo Rida
+Shone|Flo Rida, Pleasure P
+Available|Flo Rida, Akon, will.i.am
+Be On You|Flo Rida, Ne-Yo
+GET RIGHT|Jennifer Lopez
+JENNY FROM THE BLOCK|Jennifer Lopez
+AINT YOUR MAMA|Jennifer Lopez
+IM REAL|Jennifer Lopez
+ALL I HAVE|Jennifer Lopez
+AINT IT FUNNY|Jennifer Lopez
+PLAY|Jennifer Lopez
+DO IT WELL|Jennifer Lopez
+BOOTY|Jennifer Lopez
+DINERO|Jennifer Lopez
+IM INTO YOU|Jennifer Lopez
+LIVE IT UP|Jennifer Lopez
+GOIN IN|Jennifer Lopez
+I LUH YA PAPI|Jennifer Lopez
+EL ANILLO|Jennifer Lopez
+RUN THE SHOW|Kat DeLuna
+AM I DREAMING|Kat DeLuna
+PUSH PUSH|Kat DeLuna
+PARTY O CLOCK|Kat DeLuna
+DANCING TONIGHT|Kat DeLuna
+CALLING YOU|Kat DeLuna
+WANNA SEE U DANCE|Kat DeLuna
+NO SUCH THING|John Mayer
+YOUR BODY IS A WONDERLAND|John Mayer
+GRAVITY|John Mayer
+SLOW DANCING IN A BURNING ROOM|John Mayer
+WAITING ON THE WORLD TO CHANGE|John Mayer
+HALF OF MY HEART|John Mayer
+DAUGHTERS|John Mayer
+WHY GEORGIA|John Mayer
+CLARITY|John Mayer
+BELIEF|John Mayer
+SAY|John Mayer
+EDGE OF DESIRE|John Mayer
+HEARTBREAK WARFARE|John Mayer
+STOP THIS TRAIN|John Mayer
+NEW LIGHT|John Mayer
+NEON|John Mayer
+FREE FALLIN|John Mayer
+LOVE ON THE WEEKEND|John Mayer
+WHO YOU LOVE|John Mayer
+LAST TRAIN HOME|John Mayer
+TAINTED LOVE|Soft Cell
+DONT YOU WANT ME|The Human League
+I RAN|A Flock Of Seagulls
+TAKE ON ME|A-ha
+BLUE MONDAY|New Order
+WHIP IT|Devo
+SWEET DREAMS|Eurythmics
+EVERYBODY WANTS TO RULE THE WORLD|Tears For Fears
+DONT YOU FORGET ABOUT ME|Simple Minds
+IN THE AIR TONIGHT|Phil Collins
+AGAINST ALL ODDS (TAKE A LOOK AT ME NOW)|Phil Collins
+ONE MORE NIGHT|Phil Collins
+ANOTHER DAY IN PARADISE|Phil Collins
+YOU CAN'T HURRY LOVE|Phil Collins
+EASY LOVER|Phil Collins, Philip Bailey
+SUSSUDIO|Phil Collins
+GROOVY KIND OF LOVE|Phil Collins
+DO YOU REMEMBER?|Phil Collins
+TWO HEARTS|Phil Collins
+I WISH IT WOULD RAIN DOWN|Phil Collins
+SOMETHING HAPPENED ON THE WAY TO HEAVEN|Phil Collins
+BOTH SIDES OF THE STORY|Phil Collins
+DON'T LOSE MY NUMBER|Phil Collins
+TAKE ME HOME|Phil Collins
+I DON'T CARE ANYMORE|Phil Collins
+YOU'LL BE IN MY HEART|Phil Collins
+CAN'T STOP LOVING YOU|Phil Collins
+DANCE INTO THE LIGHT|Phil Collins
+TRUE COLORS|Phil Collins
+RELAX|Frankie Goes To Hollywood
+ONE WAY OR ANOTHER|Blondie
+BURNING DOWN THE HOUSE|Talking Heads
+DOWN UNDER|Men At Work
+I MELT WITH YOU|Modern English
+SHOUT|Tears For Fears
+TRUE|Spandau Ballet
+BRASS IN POCKET|Pretenders
+HOLD ME NOW|Thompson Twins
+TURNING JAPANESE|The Vapors
+RIO|Duran Duran
+GIRLS ON FILM|Duran Duran
+SAVE A PRAYER|Duran Duran
+THE WILD BOYS|Duran Duran
+JUST CANT GET ENOUGH|Depeche Mode
+PEOPLE ARE PEOPLE|Depeche Mode
+PERSONAL JESUS|Depeche Mode
+ENJOY THE SILENCE|Depeche Mode
+STAYIN' ALIVE|Bee Gees
+HOW DEEP IS YOUR LOVE|Bee Gees
+NIGHT FEVER|Bee Gees
+TO LOVE SOMEBODY|Bee Gees
+MORE THAN A WOMAN|Bee Gees
+TOO MUCH HEAVEN|Bee Gees
+TRAGEDY|Bee Gees
+YOU SHOULD BE DANCING|Bee Gees
+JIVE TALKIN'|Bee Gees
+I STARTED A JOKE|Bee Gees
+MASSACHUSETTS|Bee Gees
+WORDS|Bee Gees
+HOLIDAY|Bee Gees
+RUN TO ME|Bee Gees
+ALONE|Bee Gees
+ONE|Bee Gees
+EMOTION|Bee Gees
+ISLANDS IN THE STREAM|Bee Gees
+WOMAN IN LOVE|Bee Gees
+LOVE SO RIGHT|Bee Gees
+WEST END GIRLS|Pet Shop Boys
+KISAPMATA|Rivermaya
+ELESIR|Rivermaya
+HINAHANAP-HANAP KITA|Rivermaya
+LIGAYA|Rivermaya
+214|Rivermaya
+HIMALA|Rivermaya
+UMAARAW, UMUULAN|Rivermaya
+KUNG AYAW MO, HUWAG MO|Rivermaya
+SUMIGAW|Rivermaya
+WAG KA NANG UMUWI|Rivermaya
+WAG KA NANG UMUWI|Rivermaya
+BALISONG|Rivermaya
+SAYANG|Rivermaya
+AWIT NG KABATAAN|Rivermaya
+SUNDAY|Rivermaya
+ISANG BANDA|Rivermaya
+ALAB NG PUSO|Rivermaya
+SUNDOT|Rivermaya
+BATO|Rivermaya
+MAGITING|Rivermaya
+KARMA CHAMELEON|Culture Club
+COME ON EILEEN|Dexys Midnight Runners
+HELLO|Lionel Richie
+ALL NIGHT LONG (ALL NIGHT)|Lionel Richie
+ENDLESS LOVE|Lionel Richie, Diana Ross
+STUCK ON YOU|Lionel Richie
+SAY YOU, SAY ME|Lionel Richie
+TRULY|Lionel Richie
+PENNY LOVER|Lionel Richie
+RUNNING WITH THE NIGHT|Lionel Richie
+DANCING ON THE CEILING|Lionel Richie
+EASY|Commodores
+THREE TIMES A LADY|Commodores
+BRICK HOUSE|Commodores
+STILL|Commodores
+SOLDIER|Commodores
+LADY (YOU BRING ME UP)|Commodores
+NIGHTSHIFT|Commodores
+JUST TO BE CLOSE TO YOU|Commodores
+SWEET LOVE|Commodores
+SEXY MAMA|Commodores
+DOCTOR RICHIE|Lionel Richie
+VIDEO KILLED THE RADIO STAR|The Buggles
+99 LUFTBALLONS|Nena
+KIDS IN AMERICA|Kim Wilde
+LETS DANCE|David Bowie
+ONCE IN A LIFETIME|Talking Heads
+DONT STAND SO CLOSE TO ME|The Police
+ROXANNE|The Police
+MESSAGE IN A BOTTLE|The Police
+EVERY BREATH YOU TAKE|The Police
+WHITE WEDDING|Billy Idol
+DANCING WITH MYSELF|Billy Idol
+REBEL YELL|Billy Idol
+LOVE IS A BATTLEFIELD|Pat Benatar
+TIME AFTER TIME|Cyndi Lauper
+GIRLS JUST WANT TO HAVE FUN|Cyndi Lauper
+MONEY FOR NOTHING|Dire Straits
+WALK LIKE AN EGYPTIAN|The Bangles
+WITH OR WITHOUT YOU|U2
+PRIDE|U2
+JUST LIKE HEAVEN|The Cure
+LOVESONG|The Cure
+HOW SOON IS NOW|The Smiths
+BLISTER IN THE SUN|Violent Femmes
+MEXICAN RADIO|Wall Of Voodoo
+ROCK THE CASBAH|The Clash
+SMELLS LIKE TEEN SPIRIT|Nirvana
+COME AS YOU ARE|Nirvana
+LITHIUM|Nirvana
+IN BLOOM|Nirvana
+EVERLONG|Foo Fighters
+LEARN TO FLY|Foo Fighters
+THE PRETENDER|Foo Fighters
+BEST OF YOU|Foo Fighters
+ALL MY LIFE|Foo Fighters
+CALIFORNICATION|Red Hot Chili Peppers
+UNDER THE BRIDGE|Red Hot Chili Peppers
+SCAR TISSUE|Red Hot Chili Peppers
+OTHERSIDE|Red Hot Chili Peppers
+CANT STOP|Red Hot Chili Peppers
+BY THE WAY|Red Hot Chili Peppers
+SOUL TO SQUEEZE|Red Hot Chili Peppers
+BLACK HOLE SUN|Soundgarden
+SPOONMAN|Soundgarden
+FELL ON BLACK DAYS|Soundgarden
+JEREMY|Pearl Jam
+ALIVE|Pearl Jam
+EVEN FLOW|Pearl Jam
+BETTER MAN|Pearl Jam
+YELLOW LEDBETTER|Pearl Jam
+CREEP|Radiohead
+KARMA POLICE|Radiohead
+HIGH AND DRY|Radiohead
+NO SURPRISES|Radiohead
+PARANOID ANDROID|Radiohead
+WONDERWALL|Oasis
+DONT LOOK BACK IN ANGER|Oasis
+CHAMPAGNE SUPERNOVA|Oasis
+LIVE FOREVER|Oasis
+IRIS|Goo Goo Dolls
+NAME|Goo Goo Dolls
+BLACK BALLOON|Goo Goo Dolls
+SLIDE|Goo Goo Dolls
+BROADWAY|Goo Goo Dolls
+HEY JEALOUSY|Gin Blossoms
+NO RAIN|Blind Melon
+SEX AND CANDY|Marcy Playground
+Alapaap|Eraserheads
+Ang Huling El Bimbo|Eraserheads
+Pare Ko|Eraserheads
+With A Smile|Eraserheads
+Ligaya|Eraserheads
+Toyang|Eraserheads
+Huwag Mo Nang Itanong|Eraserheads
+Magasin|Eraserheads
+Harana|Eraserheads
+Minsan|Eraserheads
+Overdrive|Eraserheads
+Kailan|Eraserheads
+Spoliarium|Eraserheads
+Sembreak|Eraserheads
+Maskara|Eraserheads
+Huwag Kang Matakot|Eraserheads
+Poorman's Grave|Eraserheads
+Torpedo|Eraserheads
+Kaliwete|Eraserheads
+Fruitcake|Eraserheads
+Hallelujah|Bamboo
+Noypi|Bamboo
+Tatsulok|Bamboo
+Hudas|Bamboo
+Mr. Clay|Bamboo
+Masaya|Bamboo
+Much Has Been Said|Bamboo
+Argos|Bamboo
+Muli|Bamboo
+Truth|Bamboo
+Faucet|Bamboo
+So Far Away|Bamboo
+Peace Man|Bamboo
+Kalayaan|Bamboo
+Firepower|Bamboo
+Take Me Down|Bamboo
+In This Life|Bamboo
+Kailan|Bamboo
+Last Days On A Cruise Ship|Bamboo
+Elesi|Bamboo
+COUNTING BLUE CARS|Dishwalla
+SHINE|Collective Soul
+LIGHTNING CRASHES|Live
+I ALONE|Live
+LAKAS TAMA|Siakol
+BAKIT BA|Siakol
+AKO'Y SA'YO, IKA'Y AKIN LAMANG|Siakol
+GUSTO KO|Siakol
+ITAGA MO SA BATO|Siakol
+PIKS|Siakol
+KARAHASAN|Siakol
+SA ISIP|Siakol
+BASTA'T KASAMA KA|Siakol
+BALAT KASI|Siakol
+KABULUKAN|Siakol
+KULIT|Siakol
+BATO-BATO|Siakol
+BOKAL|Siakol
+DI AKO MAPANIWALA|Siakol
+PINOY AKO|Siakol
+PANDAKO|Siakol
+TAYO NA LANG|Siakol
+MGA PRINSIPYO|Siakol
+TALO|Siakol
+MR JONES|Counting Crows
+ROUND HERE|Counting Crows
+SEMI-CHARMED LIFE|Third Eye Blind
+JUMPER|Third Eye Blind
+HOWS IT GOING TO BE|Third Eye Blind
+Forevermore|Side A Band
+Hold On|Side A Band
+Set You Free|Side A Band
+So Many Questions|Side A Band
+Tell Me|Side A Band
+By Your Side|Side A Band
+I Believe In You|Side A Band
+Will I Ever|Side A Band
+Ang Aking Awit|Side A Band
+Tuloy Pa Rin|Side A Band
+I Need You|Side A Band
+Huwag Ka Lang Mawawala|Side A Band
+Ikaw Pa Rin|Side A Band
+If I Could See The World|Side A Band
+I Will Be Here|Side A Band
+Wag Ka Nang Umiyak|Side A Band
+My Love Is Here|Side A Band
+Different Seasons|Side A Band
+Sa Aking Pag-Iisa|Side A Band
+Forevermore (Acoustic)|Side A Band
+Just A Little|Lou Pardini
+What Might Have Been|Lou Pardini
+It Ain't Over|Lou Pardini
+What If I Never|Lou Pardini
+Can't Get Over You|Lou Pardini
+Love Me Forever|Lou Pardini
+Someday|Lou Pardini
+The Only One|Lou Pardini
+I Won't Let You Go|Lou Pardini
+Hold On To Love|Lou Pardini
+Heaven Knows|Lou Pardini
+Forever Yours|Lou Pardini
+Never Say Goodbye|Lou Pardini
+Where Do We Go|Lou Pardini
+One More Night|Lou Pardini
+Let Me Love You|Lou Pardini
+You're The One|Lou Pardini
+I Still Believe|Lou Pardini
+Can't Live Without You|Lou Pardini
+Back To You|Lou Pardini
+Huwag Naman|True Faith
+Perfect|True Faith
+Alaala|True Faith
+Dedma|True Faith
+Kundiman|True Faith
+Get It On|True Faith
+Ambon|True Faith
+Sumbong|True Faith
+Dedma (Acoustic)|True Faith
+Ang Buhay Ko|True Faith
+Sa Puso Ko|True Faith
+Kumusta Ka|True Faith
+Sa Aking Pag-Iisa|True Faith
+Ik
+ALL THE SMALL THINGS|Blink-182
+WHATS MY AGE AGAIN|Blink-182
+FIRST DATE|Blink-182
+ADAMS SONG|Blink-182
+IN THE END|Linkin Park
+NUMB|Linkin Park
+CRAWLING|Linkin Park
+ONE STEP CLOSER|Linkin Park
+SOMEWHERE I BELONG|Linkin Park
+BREAKING THE HABIT|Linkin Park
+WHAT IVE DONE|Linkin Park
+BOULEVARD OF BROKEN DREAMS|Green Day
+AMERICAN IDIOT|Green Day
+GOOD RIDDANCE|Green Day
+HOLIDAY|Green Day
+21 GUNS|Green Day
+HOW YOU REMIND ME|Nickelback
+PHOTOGRAPH|Nickelback
+FAR AWAY|Nickelback
+ROCKSTAR|Nickelback
+SOMEDAY|Nickelback
+ITS NOT OVER|Daughtry
+HOME|Daughtry
+HIGHER|Creed
+MY SACRIFICE|Creed
+WITH ARMS WIDE OPEN|Creed
+ONE LAST BREATH|Creed
+SINTA|Rob Deniel
+ULAP|Rob Deniel
+ROMCOM|Rob Deniel
+MISS MISS|Rob Deniel
+ANG PAG-IBIG|Rob Deniel
+KUNDIMAN|Rob Deniel
+PUSO|Rob Deniel
+HAPPY ENDING|Rob Deniel
+BABY I TRIED|Rob Deniel
+ARROWMANCE|Rob Deniel
+DARLING DARLING|Rob Deniel
+DIWA|Rob Deniel
+GABI|Rob Deniel
+NANDITO AKO|Rob Deniel
+IKAW SANA|Rob Deniel
+BAKIT NGAYON KA LANG|Rob Deniel
+WALA NA BANG PAG-IBIG|Rob Deniel
+SHE WILL BE LOVED|Maroon 5
+THIS LOVE|Maroon 5
+MAKES ME WONDER|Maroon 5
+PAYPHONE|Maroon 5
+SUGAR|Maroon 5
+MEMORIES|Maroon 5
+MOVES LIKE JAGGER|Maroon 5
+MAPS|Maroon 5
+ANIMALS|Maroon 5
+GIRLS LIKE YOU|Maroon 5
+ONE MORE NIGHT|Maroon 5
+DAYLIGHT|Maroon 5
+SUNDAY MORNING|Maroon 5
+HARDEST TO LOVE|Maroon 5
+WON'T GO HOME WITHOUT YOU|Maroon 5
+MISERY|Maroon 5
+NEVER GONNA LEAVE THIS BED|Maroon 5
+LOVE SOMEBODY|Maroon 5
+COLD|Maroon 5
+WHAT LOVERS DO|Maroon 5
+DON'T WANNA KNOW|Maroon 5
+ONE DAY|Matisyahu
+MISERY BUSINESS|Paramore
+AIN'T IT FUN|Paramore
+STILL INTO YOU|Paramore
+THE ONLY EXCEPTION|Paramore
+HARD TIMES|Paramore
+CRUSHCRUSHCRUSH|Paramore
+IGNORANCE|Paramore
+DECODE|Paramore
+BRICK BY BORING BRICK|Paramore
+PLAYING GOD|Paramore
+LAST HOPE|Paramore
+NOW|Paramore
+DAYDREAMING|Paramore
+ROSE-COLORED BOY|Paramore
+FAKE HAPPY|Paramore
+TOLD YOU SO|Paramore
+CAUGHT IN THE MIDDLE|Paramore
+PRESSURE|Paramore
+EMERGENCY|Paramore
+BRING ME TO LIFE|Evanescence
+MOONLIGHT OVER PARIS|Paolo Santos
+I'LL HAVE TO SAY I LOVE YOU IN A SONG|Paolo Santos
+ONLY YOU|Platters
+MY LOVE|Paolo Santos
+POOR MAN'S CHRISTMAS|Paolo Santos
+DON'T KNOW WHAT TO DO|Ric Segreto
+DON'T KNOW WHAT TO SAY|Ric Segreto
+YOU'RE THE ONE|Paolo Santos
+IN MY LIFE|Paolo Santos
+OVER THE RAINBOW|Paolo Santos
+HATID|Paolo Santos
+CLOSER YOU AND I|Gino Padilla
+GIVE ME A CHANCE|Ric Segreto
+THE WAY YOU LOOK TONIGHT|Frank Sinatra
+LULLABYE|Paolo Santos
+HOLD ME IN YOUR ARMS|Paolo Santos
+AKO'Y SA'YO IKA'Y AKIN LAMANG|First Circle
+WHEN A MAN LOVES A WOMAN|Michael Bolton
+HOW AM I SUPPOSED TO LIVE WITHOUT YOU|Michael Bolton
+WHEN I'M BACK ON MY FEET AGAIN|Michael Bolton
+SAID I LOVED YOU... BUT I LIED|Michael Bolton
+TIME, LOVE AND TENDERNESS|Michael Bolton
+MISSING YOU NOW|Michael Bolton
+HOW CAN WE BE LOVERS|Michael Bolton
+SOUL PROVIDER|Michael Bolton
+LOVE IS A WONDERFUL THING|Michael Bolton
+STEEL BARS|Michael Bolton
+GO THE DISTANCE|Michael Bolton
+CAN I TOUCH YOU... THERE?|Michael Bolton
+TO LOVE SOMEBODY|Michael Bolton
+THAT'S WHAT LOVE IS ALL ABOUT|Michael Bolton
+SITTIN' ON THE DOCK OF THE BAY|Michael Bolton
+A LOVE SO BEAUTIFUL|Michael Bolton
+EVERYBODY'S CRAZY|Michael Bolton
+THE HUNGER|Michael Bolton
+I PROMISE YOU|Michael Bolton
+FOREVER ISN'T LONG ENOUGH|Michael Bolton
+THE REASON|Hoobastank
+WHEREVER YOU WILL GO|The Calling
+COLLIDE|Howie Day
+WELCOME TO MY LIFE|Simple Plan
+Burnout|Sugarfree
+Makita Kang Muli|Sugarfree
+Hari Ng Sablay|Sugarfree
+Tulog Na|Sugarfree
+Cuida|Sugarfree
+Unang Araw|Sugarfree
+Mariposa|Sugarfree
+Wag Ka Nang Umiyak|Sugarfree
+Kwentuhan|Sugarfree
+Prom|Sugarfree
+Lupa|Sugarfree
+Telepono|Sugarfree
+Hawak Kamay|Sugarfree
+Sinta|Sugarfree
+Baliw|Sugarfree
+Sige Ka|Sugarfree
+Nawawala|Sugarfree
+Kung Ayaw Mo Na Sa Akin|Sugarfree
+Hay Buhay|Sugarfree
+Anino|Sugarfree
+Sundo|Imago
+Akap|Imago
+Taralets|Imago
+Anino|Imago
+Ewan|Imago
+Walang Love|Imago
+Hubad Na Katotohanan|Imago
+Babalikang Muli|Imago
+Sigurado|Imago
+Huling Yakap|Imago
+Ngayon|Imago
+Kailangan Ka|Imago
+Alone|Imago
+Pagsamo|Imago
+Pagsasama|Imago
+Kahapon|Imago
+Pamilya|Imago
+Laya|Imago
+Kalimutan|Imago
+Bago|Imago
+IM JUST A KID|Simple Plan
+HANGING BY A MOMENT|Lifehouse
+Himig Natin|Juan Dela Cruz Band
+Beep Beep|Juan Dela Cruz Band
+Kagatan|Juan Dela Cruz Band
+No Touch|Juan Dela Cruz Band
+Titser's Enemi No. 1|Juan Dela Cruz Band
+Balong Malalim|Juan Dela Cruz Band
+Himig Natin (Acoustic)|Juan Dela Cruz Band
+Beep Beep (Acoustic)|Juan Dela Cruz Band
+Kagatan (Acoustic)|Juan Dela Cruz Band
+No Touch (Acoustic)|Juan Dela Cruz Band
+Titser's Enemi No. 1 (Acoustic)|Juan Dela Cruz Band
+Balong Malalim (Acoustic)|Juan Dela Cruz Band
+Himig Natin (Live)|Juan Dela Cruz Band
+Beep Beep (Live)|Juan Dela Cruz Band
+Kagatan (Live)|Juan Dela Cruz Band
+No Touch (Live)|Juan Dela Cruz Band
+Titser's Enemi No. 1 (Live)|Juan Dela Cruz Band
+Balong Malalim (Live)|Juan Dela Cruz Band
+Himig Natin (Remastered)|Juan Dela Cruz Band
+Beep Beep (Remastered)|Juan Dela Cruz Band
+Kagatan (Remastered)|Juan Dela Cruz Band
+No Touch (Remastered)|Juan Dela Cruz Band
+Titser's Enemi No. 1 (Remastered)|Juan Dela Cruz Band
+Balong Malalim (Remastered)|Juan Dela Cruz Band
+Himig Natin (Original)|Juan Dela Cruz Band
+Beep Beep (Original)|Juan Dela Cruz Band
+Kagatan (Original)|Juan Dela Cruz Band
+No Touch (Original)|Juan Dela Cruz Band
+Titser's Enemi No. 1 (Original)|Juan Dela Cruz Band
+Balong Malalim (Original)|Juan Dela Cruz Band
+Masdan Mo Ang Kapaligiran|Asin
+Balita|Asin
+Himig Ng Pag-Ibig|Asin
+Pagbabalik|Asin
+Itanong Mo Sa Mga Bata|Asin
+Usok|Asin
+Ang Buhay Ko|Asin
+Huwag Kang Mangamba|Asin
+Masdan Mo Ang Kapaligiran (Acoustic)|Asin
+Balita (Acoustic)|Asin
+Himig Ng Pag-Ibig (Acoustic)|Asin
+Pagbabalik (Acoustic)|Asin
+Itanong Mo Sa Mga Bata (Acoustic)|Asin
+Usok (Acoustic)|Asin
+Ang Buhay Ko (Acoustic)|Asin
+Huwag Kang Mangamba (Acoustic)|Asin
+Masdan Mo Ang Kapaligiran (Live)|Asin
+Balita (Live)|Asin
+Himig Ng Pag-Ibig (Live)|Asin
+Pagbabalik (Live)|Asin
+Itanong Mo Sa Mga Bata (Live)|Asin
+Usok (Live)|Asin
+Ang Buhay Ko (Live)|Asin
+Huwag Kang Mangamba (Live)|Asin
+Masdan Mo Ang Kapaligiran (Remastered)|Asin
+Balita (Remastered)|Asin
+Himig Ng Pag-Ibig (Remastered)|Asin
+Pagbabalik (Remastered)|Asin
+Itanong Mo Sa Mga Bata (Remastered)|Asin
+Usok (Remastered)|Asin
+Nosi Balasi|Sampaguita
+Tao|Samapguita
+Laguna|Samapguita
+Bonggahan|Sampaguita
+Sana|Sampaguita
+Pangako|Sampaguita
+Ikaw|Sampaguita
+Naaalala Ka|Sampaguita
+Ikaw Pa Rin|Sampaguita
+Kahit Na|Sampaguita
+Tuloy Pa Rin|Sampaguita
+Huwag Naman|Sampaguita
+Perfect|Sampaguita
+Alaala|Sampaguita
+Kundiman|Sampaguita
+Sa Puso Ko|Sampaguita
+Dedma|Sampaguita
+Mahal Pa Rin Kita|Sampaguita
+Pagsamo|Sampaguita
+Partida|Sampaguita
+Nosi Balasi (Acoustic)|Sampaguita
+Tao (Acoustic)|Sampaguita
+Laguna (Acoustic)|Sampaguita
+Bonggahan (Acoustic)|Sampaguita
+Sana (Acoustic)|Sampaguita
+Pangako (Acoustic)|Sampaguita
+Ikaw (Acoustic)|Sampaguita
+Naaalala Ka (Acoustic)|Sampaguita
+Ikaw Pa Rin (Acoustic)|Sampaguita
+Kahit Na (Acoustic)|Sampaguita
+Manila|Hotdog
+Pers Lab|Hotdog
+Annie Batungbakal|Hotdog
+Bongga Ka 'Day|Hotdog
+Ikaw Ang Miss Universe Ng Buhay Ko|Hotdog
+Langit Na Naman|Hotdog
+Manila (Acoustic)|Hotdog
+Pers Lab (Acoustic)|Hotdog
+Annie Batungbakal (Acoustic)|Hotdog
+Bongga Ka 'Day (Acoustic)|Hotdog
+Ikaw Ang Miss Universe Ng Buhay Ko (Acoustic)|Hotdog
+Langit Na Naman (Acoustic)|Hotdog
+Manila (Live)|Hotdog
+Pers
+KRYPTONITE|3 Doors Down
+HERE WITHOUT YOU|3 Doors Down
+WHEN IM GONE|3 Doors Down
+DROPS OF JUPITER|Train
+MEET VIRGINIA|Train
+MR BRIGHTSIDE|The Killers
+SOMEBODY TOLD ME|The Killers
+NARDA|Kamikazee
+ENVELOPED IDEAS|The Dawn
+TALANGKA|The Dawn
+SALAMAT|The Dawn
+SUSUNDIN|The Dawn
+IPAGPATULOY MO LANG|The Dawn
+IISANG BANGKA TAYO|The Dawn
+AT HINDI PA NAGWAWAKAS|The Dawn
+ABOT KAMAY|The Dawn
+SAMA-SAMA TAYO|The Dawn
+TINGIN|The Dawn
+MARANATHA|The Dawn
+HUMANDA KA|The Dawn
+HINDI AKO SUSUKO|The Dawn
+ALAMAT|The Dawn
+MULAT|The Dawn
+KUNIN MO AKO|The Dawn
+ALAM KO|The Dawn
+LUMAYO|The Dawn
+PUNO NG MGA LIGAW NA BULAKLAK|The Dawn
+HINDI AKO SUSUKO|The Dawn
+DOO BIDO|Kamikazee
+MARTYR NYE|Kamikazee
+HULING SAYAW|Kamikazee, Kyla
+TANGING IKaw|Kamikazee
+WALA|Kamikazee
+ALAY|Kamikazee
+UNG TAGAAGAWIN|Kamikazee
+CHICKEN SHIT|Kamikazee
+SOLB|Kamikazee
+ORDINARYONG TAO|Kamikazee
+SOBRANG INIT|Kamikazee
+PETIX|Kamikazee
+KATAKOT|Kamikazee
+TAMAD|Kamikazee
+CHAIRMAN|Kamikazee
+KILLER|Kamikazee
+ANG KAIBIGAN|Kamikazee
+AMBISYOSO|Kamikazee
+MULTO
+WHEN YOU WERE YOUNG|The Killers
+THE KILL|30 Seconds To Mars
+THIS IS WAR|30 Seconds To Mars
+SUGAR WERE GOIN DOWN|Fall Out Boy
+DANCE DANCE|Fall Out Boy
+I WRITE SINS NOT TRAGEDIES|Panic! At The Disco
+MISERY BUSINESS|Paramore
+CRUSHCRUSHCRUSH|Paramore
+GOING UNDER|Evanescence
+SEVEN NATION ARMY|The White Stripes
+FELL IN LOVE WITH A GIRL|The White Stripes
+USE SOMEBODY|Kings Of Leon
+SEX ON FIRE|Kings Of Leon
+CLOCKS|Coldplay
+THE SCIENTIST|Coldplay
+YELLOW|Coldplay
+VIVA LA VIDA|Coldplay
+FIX YOU|Coldplay
+PARADISE|Coldplay
+CHOP SUEY|System Of A Down
+TOXICITY|System Of A Down
+BYOB|System Of A Down
+KILLING IN THE NAME|Rage Against The Machine
+BULLS ON PARADE|Rage Against The Machine
+LAST RESORT|Papa Roach
+FREAK ON A LEASH|Korn
+BLIND|Korn
+DOWN WITH THE SICKNESS|Disturbed
+BODIES|Drowning Pool
+DUALITY|Slipknot
+PSYCHOSOCIAL|Slipknot
+ONE LOVE|Bob Marley
+NO WOMAN NO CRY|Bob Marley
+THREE LITTLE BIRDS|Bob Marley
+TO BE WITH YOU|Mr. Big
+WILD WORLD|Mr. Big
+JUST TAKE MY HEART|Mr. Big
+ALIVE AND KICKIN'|Mr. Big
+ADDITED TO THAT RUSH|Mr. Big
+DADDY, BROTHER, LOVER, LITTLE BOY|Mr. Big
+GREEN-TINTED SIXTIES MIND|Mr. Big
+TAKE COVER|Mr. Big
+PROMISE HER THE MOON|Mr. Big
+STAY TOGETHER|Mr. Big
+SHINE|Mr. Big
+SUPERFANTASTIC|Mr. Big
+GONE WITH THE WIND|Mr. Big
+EVERYTHING FOR YOU|Mr. Big
+NOTHING BUT LOVE|Mr. Big
+THE CHAIN|Mr. Big
+UNDERTOW|Mr. Big
+STRANGE WORLD|Mr. Big
+MY KIDS|Mr. Big
+CD FF LUCKY THIS TIME|Mr. Big
+REDEMPTION SONG|Bob Marley
+COULD YOU BE LOVED|Bob Marley
+IS THIS LOVE|Bob Marley
+JAMMING|Bob Marley
+BUFFALO SOLDIER|Bob Marley
+I SHOT THE SHERIFF|Bob Marley
+GET UP STAND UP|Bob Marley
+WAITING IN VAIN|Bob Marley
+STIR IT UP|Bob Marley
+EXODUS|Bob Marley
+SATISFY MY SOUL|Bob Marley
+LIVELY UP YOURSELF|Bob Marley
+NATURAL MYSTIC|Bob Marley
+IRON LION ZION|Bob Marley
+ONE DROP|Bob Marley
+CONCRETE JUNGLE|Bob Marley
+RED RED WINE|UB40
+KINGSTON TOWN|UB40
+I CANT HELP FALLING IN LOVE WITH YOU|UB40
+ONE IN TEN|UB40
+BAD BOYS|Inner Circle
+PASS THE DUTCHIE|Musical Youth
+Yeah!|Usher, Lil Jon, Ludacris
+U Got It Bad|Usher
+Burn|Usher
+My Boo|Usher, Alicia Keys
+DJ Got Us Fallin' In Love|Usher, Pitbull
+OMG|Usher, will.i.am
+U Remind Me|Usher
+Nice & Slow|Usher
+Confessions Part II|Usher
+Love In This Club|Usher, Young Jeezy
+Caught Up|Usher
+You Make Me Wanna...|Usher
+Yeah! |Usher
+Scream|Usher
+Climax|Usher
+Good Kisser|Usher
+Without You|David Guetta, Usher
+More|Usher
+Lil Freak|Usher, Nicki Minaj
+Papers|Usher
+With You|Chris Brown
+Run It!|Chris Brown, Juelz Santana
+Kiss Kiss|Chris Brown, T-Pain
+Forever|Chris Brown
+No Air|Jordin Sparks, Chris Brown
+Yeah 3x|Chris Brown
+Look At Me Now|Chris Brown, Lil Wayne, Busta Rhymes
+Loyal|Chris Brown, Lil Wayne, Tyga
+Don't Wake Me Up|Chris Brown
+Under The Influence|Chris Brown
+Ayo|Chris Brown, Tyga
+Liquor|Chris Brown
+Privacy|Chris Brown
+Questions|Chris Brown
+Heat|Chris Brown, Gunna
+No Guidance|Chris Brown, Drake
+Go Crazy|Chris Brown, Young Thug
+Under The Influence|Chris Brown
+Take You Down|Chris Brown
+I Can Transform Ya|Chris Brown, Lil Wayne, Swizz Beatz
+Dynamite|Taio Cruz
+Break Your Heart|Taio Cruz
+Higher|Taio Cruz, Kylie Minogue
+Dirty Picture|Taio Cruz, Kesha
+No Other One|Taio Cruz
+Your Game|Taio Cruz
+Come On Girl|Taio Cruz, Luciana
+I Just Wanna Know|Taio Cruz
+Moving On|Taio Cruz
+She's Like A Star|Taio Cruz
+There She
+THE HARDER THEY COME|Jimmy Cliff
+MANY RIVERS TO CROSS|Jimmy Cliff
+YOU CAN GET IT IF YOU REALLY WANT|Jimmy Cliff
+PRESSURE DROP|Toots & The Maytals
+ISRAELITES|Desmond Dekker
+LEGALIZE IT|Peter Tosh
+EQUAL RIGHTS|Peter Tosh
+I CAN SEE CLEARLY NOW|Jimmy Cliff
+OH CAROLINA|Shaggy
+BOOMBASTIC|Shaggy
+IT WASNT ME|Shaggy
+ANGEL|Shaggy
+PIANO MAN|Billy Joel
+UPTOWN GIRL|Billy Joel
+WE DIDN'T START THE FIRE|Billy Joel
+JUST THE WAY YOU ARE|Billy Joel
+SHE'S ALWAYS A WOMAN|Billy Joel
+VIENNA|Billy Joel
+MY LIFE|Billy Joel
+THE LONGEST TIME|Billy Joel
+HONESTY|Billy Joel
+TELL HER ABOUT IT|Billy Joel
+IT'S STILL ROCK AND ROLL TO ME|Billy Joel
+MOVIN' OUT (ANTHONY'S SONG)|Billy Joel
+ONLY THE GOOD DIE YOUNG|Billy Joel
+NEW YORK STATE OF MIND|Billy Joel
+SHE'S GOT A WAY|Billy Joel
+DON'T ASK ME WHY|Billy Joel
+STILL ROCK AND ROLL TO ME|Billy Joel
+RIVER OF DREAMS|Billy Joel
+THE RIVER OF DREAMS|Billy Joel
+AND SO IT GOES|Billy Joel
+TEMPERATURE|Sean Paul
+RUDE|Magic!
+WELCOME TO JAMROCK|Damian Marley
+TOMORROW PEOPLE|Ziggy Marley
+HEY YA|Outkast
+I Know You Want Me (Calle Ocho)|Pitbull
+Give Me Everything|Pitbull, Ne-Yo, Afrojack, Nayer
+Timber|Pitbull, Kesha
+Fireball|Pitbull, John Ryan
+On The Floor|Jennifer Lopez, Pitbull
+Rain Over Me|Pitbull, Marc Anthony
+Feel This Moment|Pitbull, Christina Aguilera
+International Love|Pitbull, Chris Brown
+Back In Time|Pitbull
+Hotel Room Service|Pitbull
+Hey Baby (Drop It To The Floor)|Pitbull, T-Pain
+Don't Stop The Party|Pitbull, TJR
+Dance Again|Jennifer Lopez, Pitbull
+Time Of Our Lives|Pitbull, Ne-Yo
+Greenlight|Pitbull, Flo Rida, LunchMoney Lewis
+Bon, Bon|Pitbull
+Culo|Pitbull
+The Anthem|Pitbull, Lil Jon
+Krazy|Pitbull, Lil Jon
+Danza Kuduro|Don Omar, Lucenzo, Pitbull
+SINCE U BEEN GONE|Kelly Clarkson
+TOXIC|Britney Spears
+CRAZY IN LOVE|Beyonce
+YEAH|Usher
+HOLLABACK GIRL|Gwen Stefani
+COMPLICATED|Avril Lavigne
+SK8ER BOI|Avril Lavigne
+A THOUSAND MILES|Vanessa Carlton
+IM YOURS|Jason Mraz
+HEY THERE DELILAH|Plain White Ts
+VALERIE|Amy Winehouse
+BLEEDING LOVE|Leona Lewis
+SINGLE LADIES|Beyonce
+HALO|Beyonce
+CHASING CARS|Snow Patrol
+SEXYBACK|Justin Timberlake
+BLINDING LIGHTS|The Weeknd
+SHAPE OF YOU|Ed Sheeran
+THINKING OUT LOUD|Ed Sheeran
+CALL ME MAYBE|Carly Rae Jepsen
+SOMEBODY THAT I USED TO KNOW|Gotye
+WE ARE YOUNG|Fun
+COUNTING STARS|OneRepublic
+HAPPY|Pharrell Williams
+ALL ABOUT THAT BASS|Meghan Trainor
+SEE YOU AGAIN|Wiz Khalifa
+SOMEONE YOU LOVED|Lewis Capaldi
+BAD GUY|Billie Eilish
+BIRDS OF A FEATHER|Billie Eilish
+ESPRESSO|Sabrina Carpenter
+LOSE CONTROL|Teddy Swims
+MULTO|Cup Of Joe
+TINGIN|Cup Of Joe
+DILAW|Maki
+PASILYO|Sunkissed Lola
+UHAW|Dilaw
+ERE|Juan Karlos
+BINIBINI|Zack Tabudlo
+PAGSAMO|Arthur Nery
+PALAGI|TJ Monterde
+TIBOK|Earl Agustin
+SINING|Dionela
+KATHANG ISIP|Ben&Ben
+MAYBE THE NIGHT|Ben&Ben
+LEAVES|Ben&Ben
+NARDA|Kamikazee
+JOPAY|Mayonnaise
+MIGRAINE|Moonstar88
+MAGBALIK|Callalily
+JEEPNEY|Sponge Cola
+GEMINI|Sponge Cola
+214|Rivermaya
+ELESI|Rivermaya
+UMAARAW UMUULAN|Rivermaya
+THE DAY YOU SAID GOODNIGHT|Hale
+KUNG WALA KA|Hale
+BLUE SKY|Hale
+TORETE|Moonstar88
+DI KO NA MAPIPIGILAN|SexBomb Girls
+BUKSAN MO (FUNK VERSION)|Willie Revillame
+SUGOD|Sandwich
+BETAMAX|Sandwich
+HARANA|Parokya Ni Edgar
+PICHA PIE|Parokya Ni Edgar
+YOUR UNIVERSE|Rico Blanco
+MARILAG|Dionela
+OKA LANG|Dionela
+MUSIKA|Dionela
+ANAK ni Sarah|Sarah Geronimo
+KUNG WALA NA|Dionela
+THE HEAT IS ON|Glenn Frey
+YOU BELONG TO THE CITY|Glenn Frey
+SMUGGLER'S BLUES|Glenn Frey
+TRUE LOVE|Glenn Frey
+THE ONE YOU LOVE|Glenn Frey
+I FOUND SOMEBODY|Glenn Frey
+ALL THOSE LIES|Glenn Frey
+SEXY GIRL|Glenn Frey
+SOUL SEARCHIN'|Glenn Frey
+LIVING IN THE NIGHT|Glenn Frey
+PART OF ME, PART OF YOU|Glenn Frey
+LOVE IN THE 21ST CENTURY|Glenn Frey
+BULAKLAK|Viva Hot Babes
+KIKAY|Viva Hot Babes
+BASKETBOL|Viva Hot Babes
+BATUTA NG PULIS|Viva Hot Babes
+HOTSTUFF|Viva Hot Babes
+PAPAYA|Viva Hot Babes
+BABAE PO AKO|Viva Hot Babes
+KURIPOT|Viva Hot Babes
+SAGING|Viva Hot Babes
+WAG KANG MANIWALA|Viva Hot Babes
+IKAW ANG BIDA|Viva Hot Babes
+BULAKLAK (REMIX)|Viva Hot Babes
+KIKAY (REMIX)|Viva Hot Babes
+BASKETBOL (REMIX)|Viva Hot Babes
+CLOSE TO YOU|Carpenters
+TOP OF THE WORLD|Carpenters
+YESTERDAY ONCE MORE|Carpenters
+SUPERSTAR|Carpenters
+RAINY DAYS AND MONDAYS|Carpenters
+GOODBYE TO LOVE|Carpenters
+WE'VE ONLY JUST BEGUN|Carpenters
+PLEASE MR. POSTMAN|Carpenters
+SING|Carpenters
+HURTING EACH OTHER|Carpenters
+IT'S GOING TO TAKE SOME TIME|Carpenters
+I WON'T LAST A DAY WITHOUT YOU|Carpenters
+SOLITAIRE|Carpenters
+JAMBALAYA|Carpenters
+FOR ALL WE KNOW|Carpenters
+MAMMA MIA|ABBA
+WATERLOO|ABBA
+SOS|ABBA
+THE WINNER TAKES IT ALL|ABBA
+FERNANDO|ABBA
+CHIQUITITA|ABBA
+TAKE A CHANCE ON ME|ABBA
+GIMME! GIMME! GIMME!|ABBA
+MONEY MONEY MONEY|ABBA
+KNOWING ME KNOWING YOU|ABBA
+SUPER TROUPER|ABBA
+VOULEZ-VOUS|ABBA
+I HAVE A DREAM|ABBA
+LAY ALL YOUR LOVE ON ME|ABBA
+INDIAN SUMMER|Glenn Frey
+THIS WAY TO HAPPINESS|Glenn Frey
+SHES GONE|Steelheart
+Wherever You Will Go|The Calling
+Adrienne|The Calling
+Our Lives|The Calling
+Stigmatized|The Calling
+Anything|The Calling
+For You|The Calling
+Things Will Go My Way|The Calling
+If Only|The Calling
+When It All Falls Down|The Calling
+One By One|The Calling
+Final Answer|The Calling
+Just That Good|The Calling
+Chasing The Sun|The Calling
+Why Don't You & I|The Calling
+So Close|The Calling
+Could It Be Any Harder|The Calling
+Things Don't Always Turn Out That Way|The Calling
+Unstoppable|The Calling
+Your Hope|The Calling
+Nothing's Changed|The Calling
+Wherever You Will Go (Acoustic)|The Calling
+Adrienne (Acoustic)|The Calling
+Our Lives (Acoustic)|The Calling
+Stigmatized (Acoustic)|The Calling
+Anything (Acoustic)|The Calling
+For You (Acoustic)|The Calling
+Things Will Go My Way (Acoustic)|The Calling
+If Only (Acoustic)|The Calling
+When It All Falls Down (Acoustic)|The Calling
+One By One (Acoustic)|The Calling
+I'll Be|Edwin McCain
+I Could Not Ask For More|Edwin McCain
+Solitude|Edwin McCain
+Walk On Water|Edwin McCain
+See The Sky Again|Edwin McCain
+Go Be Young|Edwin McCain
+I Want It All|Edwin McCain
+Shooting Stars|Edwin McCain
+Holy City|Edwin McCain
+Say Anything|Edwin McCain
+I'll Be (Acoustic)|Edwin McCain
+I Could Not Ask For More (Acoustic)|Edwin McCain
+Solitude (Acoustic)|Edwin McCain
+Walk On Water (Acoustic)|Edwin McCain
+See The Sky Again (Acoustic)|Edwin McCain
+Go Be Young |Edwin McCain
+I Want It All |Edwin McCain
+Shooting Stars |Edwin McCain
+Holy City |Edwin McCain
+Say Anything |Edwin McCain
+I'll Be |Edwin McCain
+I Could Not Ask For More |Edwin McCain
+Solitude |Edwin McCain
+Walk On Water |Edwin McCain
+See The Sky Again |Edwin McCain
+Go Be Young |Edwin McCain
+I Want It All |Edwin McCain
+Shooting Stars |Edwin McCain
+Holy City |Edwin McCain
+Say Anything |Edwin McCain
+UPUAN|Gloc-9, Jeazell Grutas
+MAGDA|Gloc-9, Rico Blanco
+SIKAY|Gloc-9, Maysh Baay
+SUMAYAW KA|Gloc-9
+HARI NG TONDO|Gloc-9, Denise Barbacena
+BAGSAKAN|Gloc-9, Francis M.
+LANDO|Gloc-9, Francis M.
+SIRANG PLAKA|Gloc-9, Jay Durias
+KUNG TAYO AY MAGK
+LONELY BOY|Glenn Frey
+WORKIN' MAN|Glenn Frey
+LONG HOT SUMMER|Glenn Frey
+TRUE CONFESSIONS|Glenn Frey
+DON'T GIVE UP ON LOVE|Glenn Frey
+WILD MOUNTAIN THYME|Glenn Frey
+BAGANI|Dionela
+TIBOK NG PUSO|Dionela
+ANGELS|Robbie Williams
+FEEL|Robbie Williams
+ROCK DJ|Robbie Williams
+CANDY|Robbie Williams
+MILLENNIUM|Robbie Williams
+SHES THE ONE|Robbie Williams
+That's Not My Name|The Ting Tings
+Shut Up And Let Me Go|The Ting Tings
+Great DJ|The Ting Tings
+We Walk|The Ting Tings
+Fruit Machine|The Ting Tings
+Keep Your Head|The Ting Tings
+Be The One|The Ting Tings
+We Started Nothing|The Ting Tings
+Hands|The Ting Tings
+Hit Me Again|The Ting Tings
+Soul Killing|The Ting Tings
+One By One|The Ting Tings
+Wrong Club|The Ting Tings
+Do It Again|The Ting Tings
+Hang It Up|The Ting Tings
+Silence|The Ting Tings
+Day To Day|The Ting Tings
+Give It Back|The Ting Tings
+Super Critical|The Ting Tings
+Impacilla Carpisung|The Ting Tings
+I Love It|Icona Pop, Charli XCX
+All Night|Icona Pop
+Just Another Night|Icona Pop
+Girlfriend|Icona Pop
+On A Roll|Icona Pop
+Emergency|Icona Pop
+We Got
+LET ME ENTERTAIN YOU|Robbie Williams
+NO REGRETS|Robbie Williams
+BETTER MAN|Robbie Williams
+COME UNDONE|Robbie Williams
+SOMETHING BEAUTIFUL|Robbie Williams
+SUPREME|Robbie Williams
+KIDS|Robbie Williams
+AMAZED|Lonestar
+IM ALREADY THERE|Lonestar
+WHAT ABOUT NOW|Lonestar
+NO NEWS|Lonestar
+TELL HER|Lonestar
+RUNNIN AWAY WITH MY HEART|Lonestar
+WALKING IN MEMPHIS|Lonestar
+WITH ME|Lonestar
+FOOTLOOSE|Kenny Loggins
+DANGER ZONE|Kenny Loggins
+I'M ALRIGHT|Kenny Loggins
+THIS IS IT|Kenny Loggins
+WHENEVER I CALL YOU "FRIEND"|Kenny Loggins, Stevie Nicks
+SHE'S GONE|Steelheart
+I'LL NEVER LET YOU GO (ANGEL EYES)|Steelheart
+EVERYBODY LOVES EILEEN|Steelheart
+STICKY SWEET|Steelheart
+MAMA DON'T YOU CRY|Steelheart
+LIKE NEVER BEFORE|Steelheart
+GIMME GIMME|Steelheart
+LOVE THEM AND LET THEM GO|Steelheart
+WE ALL DIE YOUNG|Steelheart
+SHININ'|Steelheart
+LOADED MUTHAR|Steelheart
+CABRIOLET|Steelheart
+WAIT|Steelheart
+LIVE TO DIE|Steelheart
+ROCK 'N' ROLL (I JUST WANNA)|Steelheart
+BLOODLINE|Steelheart
+SAMURAI|Steelheart
+JOPAY|Mayonnaise
+BAGO NA ANG LAHAT|Mayonnaise
+SINUNGALING|Mayonnaise
+TAYO NA LANG DALAWA|Mayonnaise
+AYAW KO NA|Mayonnaise
+PAGBABALIK|Mayonnaise
+SA PILING KO|Mayonnaise
+BAGO NA ANG LAHAT|Mayonnaise
+PANGAKO|Mayonnaise
+BULONG|Mayonnaise
+KAPAG KASAMA KA|Mayonnaise
+LAGABLAB|Mayonnaise
+TULDOK|Mayonnaise
+IPAGPATAWAD MO|Mayonnaise
+LIHIM|Mayonnaise
+TIGILAN NA NATIN|Mayonnaise
+BAGO NA ANG LAHAT |Mayonnaise
+KUNG GUSTO MO|Mayonnaise
+HILAW|Mayonnaise
+TORPE|Mayonnaise
+GOT ME RUNNIN'|Steelheart
+NEVER RELEASE|Steelheart
+IN A WORLD FULL OF SADNESS|Steelheart
+DON'T FIGHT IT|Kenny Loggins, Steve Perry
+MEET ME HALF WAY|Kenny Loggins
+VOICE OF THE HEART|Kenny Loggins
+CELEBRATE ME HOME|Kenny Loggins
+HOUSE AT POOH CORNER|Kenny Loggins
+DANNY'S SONG|Loggins & Messina
+YOUR MAMA DON'T DANCE|Loggins & Messina
+VAHEVALA|Loggins & Messina
+LOVE WILL FOLLOW|Kenny Loggins
+FOREVER|Kenny Loggins
+NOBODY'S FOOL|Kenny Loggins
+CONVICTION OF THE HEART|Kenny Loggins
+I'M FREE (HEAVEN HELPS THE MAN)|Kenny Loggins
+RETURN TO POOH CORNER|Kenny Loggins
+PLAYING WITH THE BOYS|Kenny Loggins
+YOURE THE REASON WHY|Lonestar
+Hero|Mariah Carey
+We Belong Together|Mariah Carey
+Fantasy|Mariah Carey
+Always Be My Baby|Mariah Carey
+One Sweet Day|Mariah Carey, Boyz II Men
+Emotions|Mariah Carey
+Vision Of Love|Mariah Carey
+Without You|Mariah Carey
+My All|Mariah Carey
+Heartbreaker|Mariah Carey, Jay-Z
+Honey|Mariah Carey
+Dreamlover|Mariah Carey
+Can't Let Go|Mariah Carey
+I'll Be There|Mariah Carey
+Thank God I Found You|Mariah Carey, Joe, 98 Degrees
+When You Believe|Mariah Carey, Whitney Houston
+Against All Odds|Mariah Carey, Westlife
+Through The Rain|Mariah Carey
+Shake It Off|Mariah Carey
+Don't Forget About Us|Mariah Carey
+The Way You Love Me|Barbra Streisand
+Woman In Love|Barbra Streisand
+Evergreen|Barbra Streisand
+Memory|Barbra Streisand
+The Main Event|Barbra Streisand
+Guilty|Barbra Streisand, Barry Gibb
+What Kind Of Fool|Barbra Streisand, Barry Gibb
+Tell Him|Barbra Streisand, Celine Dion
+People|Barbra Streisand
+No More Tears (Enough Is Enough)|Barbra Streisand, Donna Summer
+I Finally Found Someone|Barbra Streisand, Bryan Adams
+You Don't Bring Me Flowers|Barbra Streisand, Neil Diamond
+Somewhere|Barbra Streisand
+Send In The Clowns|Barbra Streisand
+My Heart Belongs To Me|Barbra Streisand
+Enough Is Enough|Barbra Streisand
+Stoney End|Barbra Streisand
+The Way He Makes
+EVERY LITTLE THING SHE DOES|Lonestar
+I AM A MAN|Lonestar
+EVERYTHINGS CHANGED|Lonestar
+POUR SOME SUGAR ON ME|Def Leppard
+LOVE BITES|Def Leppard
+PHOTOGRAPH|Def Leppard
+ROCK OF AGES|Def Leppard
+ANIMAL|Def Leppard
+HYSTERIA|Def Leppard
+FOOLIN|Def Leppard
+BRINGIN ON THE HEARTBREAK|Def Leppard
+TWO STEPS BEHIND|Def Leppard
+WHEN LOVE AND HATE COLLIDE|Def Leppard
+HAVE YOU EVER NEEDED SOMEONE SO BAD|Def Leppard
+STAND UP|Def Leppard
+MAKE LOVE LIKE A MAN|Def Leppard
+LETS GET ROCKED|Def Leppard
+MISS YOU IN A HEARTBEAT|Def Leppard
+Torpe|Barbie Almalbis
+Just A Smile|Barbie Almalbis
+Tabing Ilog|Barbie Almalbis
+Firewoman|Barbie Almalbis
+Mabuti Pa|Barbie Almalbis
+Lying Is A Sin|Barbie Almalbis
+Dagitan|Barbie Almalbis
+Goodbye|Barbie Almalbis
+Summer|Barbie Almalbis
+Home|Barbie Almalbis
+Overdrive|Barbie Almalbis
+Tanya|Barbie Almalbis
+Limang Araw|Barbie Almalbis
+Lunas|Barbie Almalbis
+Piling Mo|Barbie Almalbis
+Sana|Barbie Almalbis
+Kung Nandito Ka Lang|Barbie Almalbis
+Nandito Ako|Barbie Almalbis
+Huwag Kang Matakot|Barbie Almalbis
+Ikaw Na Ang Magpaliwanag|Barbie Almalbis
+Down|311
+Amber|311
+All Mixed Up|311
+Beautiful Disaster|311
+Love Song|311
+Come Original|311
+Creatures (For A While)|311
+Don't Tread On Me|311
+Hey You|311
+Sunset In July|311
+Flowing|311
+Rub A Dub|311
+Champagne|311
+Lucky|311
+Frolic Room|311
+Beyond The Gray Sky|311
+I'll Be Here Awhile|311
+First Straw|311
+Electricity|311
+Use Of Time|311
+In The End|Linkin Park
+Numb|Linkin Park
+Crawling|Linkin Park
+One Step Closer|Linkin Park
+Somewhere I Belong|Linkin Park
+Breaking The Habit|Linkin Park
+Faint|Linkin Park
+What I've Done|Linkin Park
+Leave Out All The Rest|Linkin Park
+Bleed It Out|Linkin Park
+New Divide|Linkin Park
+Burn It Down|Linkin Park
+Castle Of Glass|Linkin Park
+Waiting For The End|Linkin Park
+Papercut|Linkin Park
+Points Of Authority|Linkin Park
+Lying From You|Linkin Park
+Shadow Of The Day|Linkin Park
+Given Up|Linkin Park
+A Place For My Head|Linkin Park
+Love Of My Life|South Border
+Yellow|Coldplay
+Fix You|Coldplay
+Viva La Vida|Coldplay
+The Scientist
+ACTION NOT WORDS|Def Leppard
+HOTEL CALIFORNIA|Eagles
+TAKE IT EASY|Eagles
+DESPERADO|Eagles
+TEQUILA SUNRISE|Eagles
+LYIN' EYES|Eagles
+ONE OF THESE NIGHTS|Eagles
+TAKE IT TO THE LIMIT|Eagles
+NEW KID IN TOWN|Eagles
+LIFE IN THE FAST LANE|Eagles
+HEARTACHE TONIGHT|Eagles
+I CAN'T TELL YOU WHY|Eagles
+THE LONG RUN|Eagles
+WITCHY WOMAN|Eagles
+PEACEFUL EASY FEELING|Eagles
+WHEN THE CHILDREN CRY|White Lion
+WAIT|White Lion
+TELL ME|White Lion
+LITTLE FIGHTER|White Lion
+CRY FOR FREEDOM|White Lion
+BROKEN HEART|White Lion
+RADAR LOVE|White Lion
+GOIN' HOME TONIGHT|White Lion
+LOVE DON'T COME EASY|White Lion
+HUNGRY|White Lion
+FIGHT TO SURVIVE|White Lion
+LADY OF THE VALLEY|White Lion
+SWEET LITTLE LOVING|White Lion
+ALL THE FALLEN MEN|White Lion
+IT'S OVER|White Lion
+IF MY MIND IS EVIL|White Lion
+TIL DEATH DO US PART|White Lion
+YOU'RE ALL I NEED|White Lion
+BACK ON THE STREETS|White Lion
+DARK SIDE OF THE MOON|White Lion
+ALREADY GONE|Eagles
+BEST OF MY LOVE|Eagles
+LOVE WILL KEEP US ALIVE|Eagles
+GET OVER IT|Eagles
+IN THE CITY|Eagles
+JAMES DEAN|Eagles
+ROCKET|Def Leppard
+ARMS LIKE A GIRL|Def Leppard
+BLANK SPACE|Taylor Swift
+ANTI-HERO|Taylor Swift
+CRUEL SUMMER|Taylor Swift
+BAD BLOOD|Taylor Swift
+WILDEST DREAMS|Taylor Swift
+STYLE|Taylor Swift
+DELICATE|Taylor Swift
+LOVER|Taylor Swift
+YOU BELONG WITH ME|Taylor Swift
+I KNEW YOU WERE TROUBLE|Taylor Swift
+ALL TOO WELL|Taylor Swift
+ENCHANTED|Taylor Swift
+OUR SONG|Taylor Swift
+TEARDROPS ON MY GUITAR|Taylor Swift
+FEARLESS|Taylor Swift
+FORTNIGHT|Taylor Swift
+BEJEWELED|Taylor Swift
+MIDNIGHT RAIN|Taylor Swift
+AUGUST|Taylor Swift
+CARDIGAN|Taylor Swift
+WILLOW|Taylor Swift
+CHAMPAGNE PROBLEMS|Taylor Swift
+THE 1|Taylor Swift
+EXILE|Taylor Swift
+BETTY|Taylor Swift
+MARJORIE|Taylor Swift
+GIRLFRIEND|Avril Lavigne
+MY HAPPY ENDING|Avril Lavigne
+NOBODYS HOME|Avril Lavigne
+DONT TELL ME|Avril Lavigne
+WHAT THE HELL|Avril Lavigne
+SMILE|Avril Lavigne
+I CAN DO BETTER|Avril Lavigne
+Drive|Incubus
+TUMHIHO|Bumbay
+KEEP HOLDING ON|Avril Lavigne
+BARA BERE|Tony Parks
+Smoke On The Water|Deep Purple
+Highway Star|Deep Purple
+Child In Time|Deep Purple
+Hush|Deep Purple
+Black Night|Deep Purple
+Perfect Strangers|Deep Purple
+Knocking At Your Back Door|Deep Purple
+Fireball|Deep Purple
+Strange Kind Of Woman|Deep Purple
+Space Truckin'|Deep Purple
+Woman From Tokyo|Deep Purple
+Burn|Deep Purple
+Mistreated|Deep Purple
+Soldier Of Fortune|Deep Purple
+Lazy|Deep Purple
+Speed King|Deep Purple
+When A Blind Man Cries|Deep Purple
+Never Before|Deep Purple
+Pictures Of Home|Deep Purple
+Mary Long|Deep Purple
+Stairway To Heaven|Led Zeppelin
+Whole Lotta Love|Led Zeppelin
+Kashmir|Led Zeppelin
+Black Dog|Led Zeppelin
+Rock And Roll|Led Zeppelin
+Immigrant Song|Led Zeppelin
+Ramble On|Led Zeppelin
+Dazed And Confused|Led Zeppelin
+Good Times Bad Times|Led Zeppelin
+Heartbreaker|Led Zeppelin
+Communication Breakdown|Led Zeppelin
+Since I've Been Loving You|Led Zeppelin
+Babe I'm Gonna Leave You|Led Zeppelin
+The Song Remains The Same|Led Zeppelin
+Over The Hills And Far Away|Led Zeppelin
+No Quarter|Led Zeppelin
+Trampled Under Foot|Led Zeppelin
+All My Love|Led Zeppelin
+Fool In The Rain|Led Zeppelin
+Kashmir (Live)|Led Zeppelin
+INNOCENCE|Avril Lavigne
+I ALWAYS GET WHAT I WANT|Avril Lavigne
+I MISS YOU|Avril Lavigne
+FLY AWAY|Avril Lavigne
+LOSING MY RELIGION|R.E.M.
+EVERYBODY HURTS|R.E.M.
+MAN ON THE MOON|R.E.M.
+THE ONE I LOVE|R.E.M.
+SHINY HAPPY PEOPLE|R.E.M.
+ITS THE END OF THE WORLD|R.E.M.
+NIGHTSWIMMING|R.E.M.
+DRIVE|R.E.M.
+LEAVE|R.E.M.
+IMITATION OF LIFE|R.E.M.
+BAD DAY|R.E.M.
+LEAVING NEW YORK|R.E.M.
+SUPERNATURAL SUPERSERIOUS|R.E.M.
+STAND|R.E.M.
+FALL ON ME|R.E.M.
+SOUTH CENTRAL RAIN|R.E.M.
+END OF THE WORLD|R.E.M.
+PLUSH|Stone Temple Pilots
+INTERSTATE LOVE SONG|Stone Temple Pilots
+VASOLINE|Stone Temple Pilots
+CREEP|Stone Temple Pilots
+BIG EMPTY|Stone Temple Pilots
+SOUR GIRL|Stone Temple Pilots
+WICKED GARDEN|Stone Temple Pilots
+DEAD AND BLOATED|Stone Temple Pilots
+SEX TYPE THING|Stone Temple Pilots
+BIG BANG BABY|Stone Temple Pilots
+TRIPPIN ON A HOLE|Stone Temple Pilots
+LADY PICTURE SHOW|Stone Temple Pilots
+BIGLAAN|6 Cycle Mind
+SANDALAN|6 Cycle Mind, Gloc-9, Chito Miranda
+PANAHON|6 Cycle Mind
+UMAASA|6 Cycle Mind
+GUSTO KO NA|6 Cycle Mind
+MAGSASAYA|6 Cycle Mind
+SAKSAK PUSO|6 Cycle Mind
+HINDI TAYO PWEDE|6 Cycle Mind
+TRIP|6 Cycle Mind
+PAGSUSULIT|6 Cycle Mind
+BILOG|6 Cycle Mind
+NANDITO|6 Cycle Mind
+ALONE|6 Cycle Mind
+AAMININ|6 Cycle Mind
+SAGOT|6 Cycle Mind
+MGA MUMUNTING LIWANAG|6 Cycle Mind
+UPANG MAGING AKIN|6 Cycle Mind
+DINADALAW|6 Cycle Mind
+HINDI PA RIN|6 Cycle Mind
+WALANG IWANAN|6 Cycle Mind
+UNGLUED|Stone Temple Pilots
+CINNAMON|Stone Temple Pilots
+FLY|Sugar Ray
+EVERY MORNING|Sugar Ray
+SOMEDAY|Sugar Ray
+WHEN ITS OVER|Sugar Ray
+FALLEN|Sugar Ray
+UNDER THE SUN|Sugar Ray
+ANSWER THE PHONE|Sugar Ray
+INTO YESTERDAY|Sugar Ray
+MR BARTENDER|Sugar Ray
+RPM|Sugar Ray
+AGENT ORANGE|Slapshock
+NUMB|Slapshock
+QUEEN PARANOIA|Slapshock
+CANNOT MOVE ON|Slapshock
+MISTERIO|Slapshock
+ATTAKE|Slapshock
+ANINO|Slapshock
+LIWANAG|Slapshock
+CARINO BRUTAL|Slapshock
+LUHA|Slapshock
+DDU-DU DDU-DU|BLACKPINK
+Kill This Love|BLACKPINK
+How You Like That|BLACKPINK
+Pink Venom|BLACKPINK
+As If It's Your Last|BLACKPINK
+Whistle|BLACKPINK
+Playing With Fire|BLACKPINK
+Stay|BLACKPINK
+Boombayah|BLACKPINK
+Ice Cream|BLACKPINK
+Lovesick Girls|BLACKPINK
+Pretty Savage|BLACKPINK
+Shut Down|BLACKPINK
+Yeah Yeah Yeah|BLACKPINK
+Typa Girl|BLACKPINK
+Forever Young|BLACKPINK
+Don't Know What To Do|BLACKPINK
+Really|BLACKPINK
+See U Later|BLACKPINK
+Kick It|BLACKPINK
+DDU-DU DDU-DU (Acoustic)|BLACKPINK
+Kill This Love (Acoustic)|BLACKPINK
+How You Like That (Acoustic)|BLACKPINK
+Pink Venom (Acoustic)|BLACKPINK
+As If It's Your Last (Acoustic)|BLACKPINK
+Whistle (Acoustic)|BLACKPINK
+Playing With Fire (Acoustic)|BLACKPINK
+Stay (Acoustic)|BLACKPINK
+Boombayah (Acoustic)|BLACKPINK
+Ice Cream (Acoustic)|BLACKPINK
+Sucker|Jonas Brothers
+Burnin' Up|Jonas Brothers
+Year 3000|Jonas Brothers
+Lovebug|Jonas Brothers
+When You Look Me In The Eyes|Jonas Brothers
+SOS|Jonas Brothers
+Cool|Jonas Brothers
+Only Human|Jonas Brothers
+What A Man Gotta Do|Jonas Brothers
+Leave Before You Love Me|Jonas Brothers
+Waffle House|Jonas Brothers
+Wings|Jonas Brothers
+X|Jonas Brothers
+Five More Minutes|Jonas Brothers
+Fly With Me|Jonas Brothers
+Paranoid|Jonas Brothers
+Pom Poms|Jonas Brothers
+First Time|Jonas Brothers
+Tonight|Jonas Brothers
+Pushin' Me Away|Jonas Brothers
+Sucker (Acoustic)|Jonas Brothers
+Burnin' Up (Acoustic)|Jonas Brothers
+Year 3000 (Acoustic)|Jonas Brothers
+Lovebug (Acoustic)|Jonas Brothers
+When You Look Me In The Eyes (Acoustic)|Jonas Brothers
+SOS (Acoustic)|Jonas Brothers
+Cool (Acoustic)|Jonas Brothers
+Only Human (Acoustic)|Jonas Brothers
+What A Man Gotta Do (Acoustic)|Jonas Brothers
+Leave Before You Love Me (Acoustic)|Jonas Brothers
+Mga Kababayan Ko|Francis Magalona
+Kaleidoscope World|Francis Magalona
+Cold Summer Nights|Francis Magalona
+Man From Manila|Francis Magalona
+Girl Be Mine|Francis Magalona
+Ito Ang Gusto Ko|Francis Magalona
+Superproxy|Francis Magalona
+Meron Akong Ano!|Francis Magalona
+Friends|Francis Magalona
+Rainy|Francis Magalona
+Mga Kababayan Ko |Francis Magalona
+Kaleidoscope World |Francis Magalona
+Cold Summer Nights |Francis Magalona
+Man From Manila |Francis Magalona
+Girl Be Mine |Francis Magalona
+Ito Ang Gusto Ko |Francis Magalona
+Superproxy |Francis Magalona
+Meron Akong Ano! |Francis Magalona
+Friends |Francis Magalona
+Rainy |Francis Magalona
+Mga Kababayan Ko |Francis Magalona
+Kaleidoscope World |Francis Magalona
+Cold Summer Nights |Francis Magalona
+Man From Manila |Francis Magalona
+Girl Be Mine |Francis Magalona
+Ito Ang Gusto Ko |Francis Magalona
+Superproxy |Francis Magalona
+Meron Akong Ano! |Francis Magalona
+Friends |Francis Magalona
+Rainy |Francis Magalona
+Humanap Ka Ng Panget|Andrew E
+Banyo Queen|Andrew E
+Alabang Girls|Andrew E
+Mahal Kita|Andrew E
+Shoot Shoot|Andrew E
+Ikaw Na|Andrew E
+Humanap Ka Ng Panget (Acoustic)|Andrew E
+Banyo Queen |Andrew E
+Alabang Girls |Andrew E
+Mahal Kita |Andrew E
+Shoot Shoot |Andrew E
+Ikaw Na |Andrew E
+Humanap Ka Ng Panget |Andrew E
+Banyo Queen |Andrew E
+Alabang Girls |Andrew E
+Mahal Kita |Andrew E
+Shoot Shoot |Andrew E
+Ikaw Na |Andrew E
+Humanap Ka Ng Panget|Andrew E
+Banyo Queen |Andrew E
+Alabang Girls |Andrew E
+Mahal Kita |Andrew E
+Shoot Shoot |Andrew E
+Ikaw Na |Andrew E
+Alabang Girls |Andrew E
+Mahal Kita |Andrew E
+Shoot Shoot |Andrew E
+Ikaw Na |Andrew E
+Sana'y Ikaw Na Nga|Michael B.
+Ikaw Lang|Michael B.
+Mahal Kita|Michael B.
+Pangako|Michael B.
+Kung Nandito Ka Lang|Michael B.
+Ikaw Pa Rin|Michael B.
+Kahit Na|Michael B.
+Naaalala Ka|Michael B.
+Tuloy Pa Rin|Michael B.
+Huwag Naman|Michael B.
+Perfect|Michael B.
+Alaala|Michael B.
+Kundiman|Michael B.
+Sa Puso Ko|Michael B.
+Dedma|Michael B.
+Mahirap Magmahal Ng Syota Ng Iba|Michael B.
+Partida|Michael B.
+Mahal Pa Rin Kita|Michael B.
+Pagsamo|Michael B.
+Sana|Michael B.
+Sana'y Ikaw Na Nga |Michael B.
+Ikaw Lang |Michael B.
+Mahal Kita |Michael B.
+Pangako |Michael B.
+Kung Nandito Ka Lang |Michael B.
+Ikaw Pa Rin |Michael B.
+Kahit Na |Michael B.
+Naaalala Ka |Michael B.
+Tuloy Pa Rin |Michael B.
+Huwag Naman |Michael B.
+Ikaw Ang Mahal Ko|Willie Revillame
+I Love You|Willie Revillame
+Mahal Kita|Willie Revillame
+Sana'y Ikaw Na Nga|Willie Revillame
+Ikaw Lang|Willie Revillame
+Pangako|Willie Revillame
+Kung Nandito Ka Lang|Willie Revillame
+Ikaw Pa Rin|Willie Revillame
+Kahit Na|Willie Revillame
+Naaalala Ka|Willie Revillame
+Tuloy Pa Rin|Willie Revillame
+Huwag Naman|Willie Revillame
+Perfect|Willie Revillame
+Alaala|Willie Revillame
+Kundiman|Willie Revillame
+Sa Puso Ko|Willie Revillame
+Dedma|Willie Revillame
+Mahirap Magmahal Ng Syota Ng Iba|Willie Revillame
+Partida|Willie Revillame
+Mahal Pa Rin Kita|Willie Revillame
+Ikaw Ang Mahal Ko (Acoustic)|Willie Revillame
+I Love You |Willie Revillame
+Mahal Kita |Willie Revillame
+Sana'y Ikaw Na Nga |Willie Revillame
+Ikaw Lang |Willie Revillame
+Pangako |Willie Revillame
+Kung Nandito Ka Lang |Willie Revillame
+Ikaw Pa Rin |Willie Revillame
+Kahit Na |Willie Revillame
+Naaalala Ka |Willie Revillame
+SINTA|Aegis
+ULAN|Aegis
+HIMALA|Aegis
+MAHAL NA MAHAL KITA|Aegis
+DUYAN|Aegis
+BULONG|Aegis
+OTSO OTSO|Bong Navarro
+PAMELA|Bong Navarro
+KATAWAN|Bong Navarro
+BONGGAHAN|Bong Navarro
+SAYAW|Bong Navarro
+DRIVERS LICENSE|Olivia Rodrigo
+GOOD 4 U|Olivia Rodrigo
+TRAITOR|Olivia Rodrigo
+VAMPIRE|Olivia Rodrigo
+BAD IDEA RIGHT|Olivia Rodrigo
+AS IT WAS|Harry Styles
+WATERMELON SUGAR|Harry Styles
+ADORE YOU|Harry Styles
+GOLDEN|Harry Styles
+LATE NIGHT TALKING|Harry Styles
+Pano|Zack Tabudlo
+Binibini|Zack Tabudlo
+Habang Buhay|Zack Tabudlo
+Sigurado|Zack Tabudlo
+Iyong Iyo|Zack Tabudlo
+Hindi Ko Kaya|Zack Tabudlo
+Asan Ka Na Ba|Zack Tabudlo
+Give Me Your Forever|Zack Tabudlo
+Nangangamba|Zack Tabudlo
+Ba't Gano'n|Zack Tabudlo
+Isa Pa|Zack Tabudlo
+Dito Ka Lang|Zack Tabudlo
+Yakap|Zack Tabudlo
+Akin Ka Na Lang|Zack Tabudlo
+Sana|Zack Tabudlo
+Pangako|Zack Tabudlo
+Kundiman|Zack Tabudlo
+Kilig|Zack Tabudlo
+Unti-Unti|Zack Tabudlo
+Sa'yo|Zack Tabudlo
+STAY|The Kid LAROI & Justin Bieber
+PEACHES|Justin Bieber
+GHOST|Justin Bieber
+SAVE YOUR TEARS|The Weeknd
+DIE FOR YOU|The Weeknd
+AFTER HOURS|The Weeknd
+STARBOY|The Weeknd
+I FEEL IT COMING|The Weeknd
+LEVITATING|Dua Lipa
+DONT START NOW|Dua Lipa
+COLD HEART|Elton John & Dua Lipa
+ONE KISS|Calvin Harris & Dua Lipa
+SORRY|Justin Bieber
+LOVE YOURSELF|Justin Bieber
+WHAT DO YOU MEAN|Justin Bieber
+JUMP|Van Halen
+PANAMA|Van Halen
+HOT FOR TEACHER|Van Halen
+AIN'T TALKIN' 'BOUT LOVE|Van Halen
+RUNNIN' WITH THE DEVIL|Van Halen
+WHY CAN'T THIS BE LOVE|Van Halen
+DREAMS|Van Halen
+LOVE WALKS IN|Van Halen
+WHEN IT'S LOVE|Van Halen
+RIGHT NOW|Van Halen
+FINISH WHAT YA STARTED|Van Halen
+BEST OF BOTH WORLDS|Van Halen
+I CAN'T STOP LOVING YOU|Van Halen
+CAN'T GET THIS STUFF NO MORE|Van Halen
+HUMANS BEING|Van Halen
+NOT ENOUGH|Van Halen
+YOU REALLY GOT ME|Van Halen
+It Wasn't Me|Shaggy, Rikrok
+Angel|Shaggy, Rayvon
+Boombastic|Shaggy
+Hey Sexy Lady|Shaggy
+Oh Carolina|Shaggy
+Strength Of A Woman|Shaggy
+Luv Me, Luv Me|Shaggy, Samantha Cole
+In The Summertime|Shaggy, Rayvon
+Mr. Boombastic|Shaggy
+Wasn't Me|Shaggy
+Mr. Lover Lover|Shaggy
+Church Heathen|Shaggy
+Hot Shot|Shaggy
+Feel The Rush|Shaggy
+Wild 2Nite|Shaggy, Olivia
+Come And Get Me|Shaggy, T-Pain
+Clothes Drop|Shaggy
+Sugarcane|Shaggy
+Sunset|Shaggy
+Hey Sexy Lady (Remix)|Shaggy
+DANCE THE NIGHT AWAY|Van Halen
+BEAUTIFUL GIRLS|Van Halen
+ERUPTION|Van Halen
+PEACHES|Justin Bieber
+MONTERO| Lil Nas X
+INDUSTRY BABY| Lil Nas X
+OLD TOWN ROAD| Lil Nas X
+SUNROOF|Nicky Youre
+HEAT WAVES|Glass Animals
+ABCDEFU|GAYLE
+EASY ON ME|Adele
+HERE I GO AGAIN|Whitesnake
+IS THIS LOVE|Whitesnake
+STILL OF THE NIGHT|Whitesnake
+LOVE AIN'T NO STRANGER|Whitesnake
+THE DEEPER THE LOVE|Whitesnake
+FOOL FOR YOUR LOVING|Whitesnake
+NOW YOU'RE GONE|Whitesnake
+CRYIN' IN THE RAIN|Whitesnake
+SLIDE IT IN|Whitesnake
+American Idiot|Green Day
+Basket Case|Green Day
+Boulevard Of Broken Dreams|Green Day
+Holiday|Green Day
+Good Riddance (Time Of Your Life)|Green Day
+Wake Me Up When September Ends|Green Day
+21 Guns|Green Day
+When I Come Around|Green Day
+Longview|Green Day
+Welcome To Paradise|Green Day
+Minority|Green Day
+Jesus Of Suburbia|Green Day
+Know Your Enemy|Green Day
+Oh Love|Green Day
+Stuck With Me|Green Day
+Brain Stew|Green Day
+Jaded|Green Day
+Hitchin' A Ride|Green Day
+Nice Guys Finish Last|Green Day
+She|Green Day
+All The Small Things|Blink-182
+What's My Age Again?|Blink-182
+I Miss You|Blink-182
+Adam's Song|Blink-182
+First Date|Blink-182
+Stay Together For The Kids|Blink-182
+The Rock Show|Blink-182
+Feeling This|Blink-182
+Dammit|Blink-182
+Down|Blink-182
+Always|Blink-182
+Violence|Blink-182
+Don't Leave Me|Blink-182
+Man Overboard|Blink-182
+Aliens Exist|Blink-182
+Anthem Part Two|Blink-182
+Reckless Abandon|Blink-182
+Bored To Death|Blink-182
+Edging|Blink-182
+After Midnight|Blink-182
+Pretty Fly (For A White Guy)|The Offspring
+Self Esteem|The Offspring
+The Kids Aren't Alright|The Offspring
+SLOW AN' EASY|Whitesnake
+JUDGEMENT DAY|Whitesnake
+GIVE ME ALL YOUR LOVE|Whitesnake
+DON'T BREAK MY HEART AGAIN|Whitesnake
+STRAIGHT FOR THE HEART|Whitesnake
+SAILING SHIPS|Whitesnake
+RESTLESS HEART|Whitesnake
+BAD BOYS|Whitesnake
+TOO MANY TEARS|Whitesnake
+ALL I WANT IS YOU|Whitesnake
+SOLDIER OF FORTUNE|Whitesnake
+OH MY GOD|Adele
+I DRINK WINE|Adele
+UNHOLY|Sam Smith
+STAY WITH ME|Sam Smith
+TOO GOOD AT GOODBYES|Sam Smith
+FLOWERS|Miley Cyrus
+WRECKING BALL|Miley Cyrus
+USED TO BE YOUNG|Miley Cyrus
+JINGLE BELL ROCK|Bobby Helms
+SHAKE IT OFF|Taylor Swift
+ANTI-HERO|Taylor Swift
+CRUEL SUMMER|Taylor Swift
+LAVENDER HAZE|Taylor Swift
+KARMA|Taylor Swift
+SNAP|Rosa Linn
+U GOT IT BAD|Usher
+U REMIND ME|Usher
+YEAH!|Usher, Lil Jon, Ludacris
+MY BOO|Usher, Alicia Keys
+BURN|Usher
+CONFESSIONS PART II|Usher
+U DON'T HAVE TO CALL|Usher
+FALLIN'|Alicia Keys
+IF I AIN'T GOT YOU|Alicia Keys
+NO ONE|Alicia Keys
+A WOMAN'S WORTH|Alicia Keys
+YOU DON'T KNOW MY NAME|Alicia Keys
+HARD TO SAY I'M SORRY|Chicago
+YOU'RE THE INSPIRATION|Chicago
+LOOK AWAY|Chicago
+WILL YOU STILL LOVE ME?|Chicago
+ALL OUT OF LOVE|Air Supply
+MAKING LOVE OUT OF NOTHING AT ALL|Air Supply
+LOST IN LOVE|Air Supply
+THE ONE THAT YOU LOVE|Air Supply
+EVEN THE NIGHTS ARE BETTER|Air Supply
+EVERY WOMAN IN THE WORLD|Air Supply
+HERE I AM|Air Supply
+SWEET DREAMS|Air Supply
+I CAN WAIT FOREVER|Air Supply
+JUST AS I AM|Air Supply
+TWO LESS LONELY PEOPLE IN THE WORLD|Air Supply
+GOODBYE|Air Supply
+YOUNG LOVE|Air Supply
+I'M ALL OUT OF LOVE|Air Supply
+THE POWER OF LOVE (YOU ARE MY LADY)|Air Supply
+I WANT TO GIVE IT ALL|Air Supply
+WHEN THE TIME IS RIGHT|Air Supply
+CHAINS OF LOVE|Air Supply
+IT'S NEVER TOO LATE|Air Supply
+YOUR LOVE|The Outfield
+ALL THE LOVE IN THE WORLD|The Outfield
+SAY IT ISN'T SO|The Outfield
+CLOSER TO ME|The Outfield
+TAKING MY CHANCES|The Outfield
+SINCE YOU'VE BEEN GONE|The Outfield
+FOR YOU|The Outfield
+VOICES OF BABYLON|The Outfield
+SOMEONE LIKE YOU|The Outfield
+THE NIGHT GAME|The Outfield
+MY PARADISE|The Outfield
+LITTLE BIT OF LOVE|The Outfield
+TALKING ABOUT MY BABY|The Outfield
+EVERY TIME YOU CRY|The Outfield
+ONE IN A MILLION|The Outfield
+BANGIN' ON MY HEART|The Outfield
+TAKE IT ALL THE WAY|The Outfield
+RING ON HER FINGER|The Outfield
+
+Say My Name|Destiny's Child
+Survivor|Destiny's Child
+Independent Women Part I|Destiny's Child
+Bootylicious|Destiny's Child
+Lose My Breath|Destiny's Child
+Soldier|Destiny's Child
+Jumpin', Jumpin'|Destiny's Child
+Bills, Bills, Bills|Destiny's Child
+No, No, No|Destiny's Child
+Emotion|Destiny's Child
+Girl|Destiny's Child
+Cater 2 U|Destiny's Child
+Temptation|Destiny's Child
+Bug A Boo|Destiny's Child
+Brown Eyes|Destiny's Child
+Stand Up For Love|Destiny's Child
+Dangerously In Love|Beyoncé, Destiny's Child
+With Me|Destiny's Child
+Apple Pie A La Mode|Destiny's Child
+Is She The Reason|Destiny's Child
+Say My Name |Destiny's Child
+Survivor |Destiny's Child
+Independent Women Part I (Acoustic)|Destiny's Child
+Bootylicious |Destiny's Child
+Lose My Breath |Destiny's Child
+Soldier |Destiny's Child
+Jumpin', Jumpin' |Destiny's Child
+Bills, Bills, Bills |Destiny's Child
+No, No, No (Acoustic)|Destiny's Child
+Emotion (Acoustic)|Destiny's Child
+No Scrubs|TLC
+Waterfalls|TLC
+Creep|TLC
+Unpretty|TLC
+Baby-Baby-Baby|TLC
+Red Light Special|TLC
+Diggin' On You|TLC
+Ain't 2 Proud 2 Beg|TLC
+What About Your Friends|TLC
+Hands Up|TLC
+Girl Talk|TLC
+Damaged|TLC
+Dear Lie|TLC
+Silly Ho|TLC
+Come Get Some|TLC
+In Your Arms Tonight|TLC
+I Miss You So Much|TLC
+FanMail|TLC
+My Life|TLC
+Way Back|TLC
+No Scrubs |TLC
+Waterfalls |TLC
+Creep |TLC
+Unpretty |TLC
+Baby-Baby-Baby |TLC
+Red Light Special (Acoustic)|TLC
+Diggin' On You |TLC
+Ain't 2 Proud 2 Beg (Acoustic)|TLC
+What About Your Friends (Acoustic)|TLC
+Hands Up (Acoustic)|TLC
+Don't Cha|The Pussycat Dolls
+Buttons|The Pussycat Dolls
+Stickwitu|The Pussycat Dolls
+When I Grow Up|The Pussycat Dolls
+I Hate This Part|The Pussycat Dolls
+Jai Ho! (You Are My Destiny)|The Pussycat Dolls
+Beep
+Wannabe|Spice Girls
+Spice Up Your Life|Spice Girls
+Say You'll Be There|Spice Girls
+2 Become 1|Spice Girls
+Stop|Spice Girls
+Goodbye|Spice Girls
+Viva Forever|Spice Girls
+Holler|Spice Girls
+Too Much|Spice Girls
+Mama|Spice Girls
+Who Do You Think You Are|Spice Girls
+Let Love Lead The Way|Spice Girls
+If You Wanna Have Some Fun|Spice Girls
+Headlines (Friendship Never Ends)|Spice Girls
+Love Thing|Spice Girls
+Never Give Up On The Good Times|Spice Girls
+Something Kinda Funny|Spice Girls
+Last Time Lover|Spice Girls
+If You Can't Dance|Spice Girls
+Naked|Spice Girls
+Wannabe (Acoustic)|Spice Girls
+Spice Up Your Life |Spice Girls
+Say You'll Be There |Spice Girls
+2 Become 1 |Spice Girls
+Stop |Spice Girls
+Goodbye |Spice Girls
+Viva Forever |Spice Girls
+Holler |Spice Girls
+Too Much |Spice Girls
+Mama |Spice Girls
+Black Magic|Little Mix
+Shout Out To My Ex|Little Mix
+Wings|Little Mix
+Salute|Little Mix
+Move|Little Mix
+Touch|Little Mix
+Sweet Melody|Little Mix
+Love Me Or Leave Me|Little Mix
+Secret Love Song|Little Mix
+Power|Little Mix
+No More Sad Songs|Little Mix
+Hair|Little Mix
+DNA|Little Mix
+Change Your Life|Little Mix
+Only You|Little Mix
+Woman Like Me|Little Mix
+Wasabi|Little Mix
+Break Up Song|Little Mix
+Confetti|Little Mix
+Heartbreak Anthem|Little Mix
+Black Magic |Little Mix
+Shout Out To My Ex |Little Mix
+Wings |Little Mix
+Salute |Little Mix
+Move |Little Mix
+Touch |Little Mix
+Sweet Melody |Little Mix
+Love Me Or Leave Me |Little Mix
+Secret Love Song (Acoustic)|Little Mix
+Power (Acoustic)|Little Mix
+The Day You Went Away|M2M
+Pretty Boy|M2M
+Mirror Mirror|M2M
+Don't Say You Love
+Say My Name|Destiny's Child
+Survivor|Destiny's Child
+Independent Women Part I|Destiny's Child
+Bootylicious|Destiny's Child
+Lose My Breath|Destiny's Child
+Soldier|Destiny's Child
+Jumpin', Jumpin'|Destiny's Child
+Bills, Bills, Bills|Destiny's Child
+No, No, No|Destiny's Child
+Emotion|Destiny's Child
+Girl|Destiny's Child
+Cater 2 U|Destiny's Child
+Temptation|Destiny's Child
+Bug A Boo|Destiny's Child
+Brown Eyes|Destiny's Child
+Stand Up For Love|Destiny's Child
+Dangerously In Love|Beyoncé, Destiny's Child
+With Me|Destiny's Child
+Apple Pie A La Mode|Destiny's Child
+Is She The Reason|Destiny's Child
+Say My Name (Acoustic)|Destiny's Child
+Survivor (Acoustic)|Destiny's Child
+Independent Women Part I (Acoustic)|Destiny's Child
+Bootylicious (Acoustic)|Destiny's Child
+Lose My Breath (Acoustic)|Destiny's Child
+Soldier (Acoustic)|Destiny's Child
+Jumpin', Jumpin' (Acoustic)|Destiny's Child
+Bills, Bills, Bills (Acoustic)|Destiny's Child
+No, No, No (Acoustic)|Destiny's Child
+What Makes You Beautiful|One Direction
+Story Of My Life|One Direction
+Drag Me Down|One Direction
+Night Changes|One Direction
+Perfect|One Direction
+Live While We're Young|One Direction
+Best Song Ever|One Direction
+Kiss You|One Direction
+One Thing|One Direction
+Little Things|One Direction
+Steal My Girl|One Direction
+History|One Direction
+You & I|One Direction
+Midnight Memories|One Direction
+Don't Forget Where You Belong|One Direction
+Through The Dark|One Direction
+Happily|One Direction
+Strong|One Direction
+Infinity|One Direction
+Fireproof|One Direction
+What Makes You Beautiful (Acoustic)|One Direction
+Story Of My Life (Acoustic)|One Direction
+Drag Me Down (Acoustic)|One Direction
+Night Changes (Acoustic)|One Direction
+Perfect (Acoustic)|One Direction
+Live While We're Young (Acoustic)|One Direction
+Best Song Ever (Acoustic)|One Direction
+Kiss You (Acoustic)|One Direction
+One Thing (Acoustic)|One Direction
+Little Things (Acoustic)|One Direction
+She Looks So Perfect|5 Seconds Of Summer
+Youngblood|5 Seconds Of Summer
+Teeth|5 Seconds Of Summer
+Want You Back|5 Seconds Of Summer
+Amnesia|5 Seconds Of Summer
+Good Girls|5 Seconds Of Summer
+Don't Stop|5 Seconds Of Summer
+Ghost Of You|5 Seconds Of Summer
+Jet Black Heart|5 Seconds Of Summer
+Easier|5 Seconds Of Summer
+Old Me|5 Seconds Of Summer
+No Shame|5 Seconds Of Summer
+Wildflower|5 Seconds Of Summer
+Valentine|5 Seconds Of Summer
+Talk Fast|5 Seconds Of Summer
+Hey Everybody!|5 Seconds Of Summer
+Try Hard
+Emotion (Acoustic)|Destiny's Child
+Shape Of You|Ed Sheeran
+Thinking Out Loud|Ed Sheeran
+Perfect|Ed Sheeran
+Photograph|Ed Sheeran
+Castle On The Hill|Ed Sheeran
+Bad Habits|Ed Sheeran
+Shivers|Ed Sheeran
+Eyes Closed|Ed Sheeran
+I Don't Care|Ed Sheeran, Justin Bieber
+Beautiful People|Ed Sheeran, Khalid
+South Of The Border|Ed Sheeran, Camila Cabello, Cardi B
+Galway Girl|Ed Sheeran
+Happier|Ed Sheeran
+Dive|Ed Sheeran
+Supermarket Flowers|Ed Sheeran
+One|Ed Sheeran
+The A Team|Ed Sheeran
+Lego House|Ed Sheeran
+Sing|Ed Sheeran
+Give Me Love|Ed Sheeran
+Afterglow|Ed Sheeran
+Visiting Hours|Ed Sheeran
+First Times|Ed Sheeran
+Overpass Graffiti|Ed Sheeran
+Joker And The Queen|Ed Sheeran
+Merry Christmas|Ed Sheeran, Elton John
+Celestial|Ed Sheeran
+Boat|Ed Sheeran
+Salt Water|Ed Sheeran
+Shape Of You |Ed Sheeran
+Thinking Out Loud |Ed Sheeran
+Perfect |Ed Sheeran
+Photograph |Ed Sheeran
+Castle On The Hill |Ed Sheeran
+Bad Habits |Ed Sheeran
+Shivers |Ed Sheeran
+Eyes Closed |Ed Sheeran
+I Don't Care |Ed Sheeran, Justin Bieber
+Beautiful People |Ed Sheeran, Khalid
+South Of The Border |Ed Sheeran, Camila Cabello, Cardi B
+Galway Girl |Ed Sheeran
+Happier |Ed Sheeran
+Dive |Ed Sheeran
+Supermarket Flowers|Ed Sheeran
+One |Ed Sheeran
+The A Team |Ed Sheeran
+Lego House |Ed Sheeran
+Sing|Ed Sheeran
+Give Me Love |Ed Sheeran
+My Heart Will Go On|Celine Dion
+Because You Loved Me|Celine Dion
+The Power Of Love|Celine Dion
+It's All Coming Back To Me Now|Celine Dion
+I'm Alive|Celine Dion
+A New Day Has Come|Celine Dion
+To Love You More|Celine Dion
+That's The Way It Is|Celine Dion
+All By Myself|Celine Dion
+Beauty And The Beast|Celine Dion, Peabo Bryson
+Think Twice|Celine Dion
+If You Asked Me To|Celine Dion
+Love Can Move Mountains|Celine Dion
+Falling Into You|Celine Dion
+Immortality|Celine Dion
+I Drove All Night|Celine Dion
+One Heart|Celine Dion
+Taking Chances|Celine Dion
+Alone|Celine Dion
+Courage|Celine Dion
+I Will Always Love You|Whitney Houston
+I Wanna Dance With Somebody (Who Loves Me)|Whitney Houston
+Greatest Love Of All|Whitney Houston
+How Will I Know|Whitney Houston
+Saving All My Love For You|Whitney Houston
+I Have Nothing|Whitney Houston
+Run To You|Whitney Houston
+I'm Every Woman|Whitney Houston
+Where Do Broken Hearts Go|Whitney Houston
+Didn't We Almost Have It All|Whitney Houston
+So Emotional|Whitney Houston
+Exhale (Shoop Shoop)|Whitney Houston
+My Love Is Your Love|Whitney Houston
+It's Not Right But It's Okay|Whitney Houston
+Heartbreak Hotel|Whitney Houston
+Queen Of The Night|Whitney Houston
+When You Believe|Whitney Houston, Mariah Carey
+One Moment In Time|Whitney Houston
+I Look To You|Whitney Houston
+Million Dollar Bill|Whitney Houston
+Chains|Tina Arena
+Sorrento Moon|Tina Arena
+Heaven Help My Heart|Tina Arena
+Wasn't It Good|Tina Arena
+Burn|Tina Arena
+If I Didn't Love You|Tina Arena
+Now I Can Dance|Tina Arena
+Show Me Heaven|Tina Arena
+I Want To Live With You|Tina Arena
+Symphony Of Life|Tina Arena
+'Til They Take My Heart Away|Clair Marlo
+Let Me Love You|Clair Marlo
+Fallen|Clair Marlo
+Let It Go|Clair Marlo
+With All My Heart|Clair Marlo
+All I Want Is You|Clair Marlo
+Maybe|Clair Marlo
+Sweet Surrender|Clair Marlo
+When I Dream|Clair Marlo
+I Will Be There|Clair Marlo
+No Scrubs|TLC
+Waterfalls|TLC
+Creep|TLC
+Unpretty|TLC
+Baby-Baby-Baby|TLC
+Red Light Special|TLC
+Diggin' On You|TLC
+Ain't 2 Proud 2 Beg|TLC
+What About Your Friends|TLC
+Hands Up|TLC
+Girl Talk|TLC
+Damaged|TLC
+Dear Lie|TLC
+Silly Ho|TLC
+Come Get Some|TLC
+In Your Arms Tonight|TLC
+I Miss You So Much|TLC
+FanMail|TLC
+My Life|TLC
+Way Back|TLC
+No Scrubs |TLC
+Waterfalls |TLC
+Creep |TLC
+Unpretty |TLC
+Baby-Baby-Baby |TLC
+Red Light Special |TLC
+Diggin' On You |TLC
+Ain't 2 Proud 2 Beg |TLC
+What About Your Friends |TLC
+Hands Up |TLC
+Don't Cha|The Pussycat Dolls
+Buttons|The Pussycat Dolls
+Stickwitu|The Pussycat Dolls
+When I Grow Up|The Pussycat Dolls
+I Hate This Part|The Pussycat Dolls
+Jai Ho! (You Are My Destiny)|The Pussycat Dolls
+Beep|The Pussycat Dolls
+Wait A Minute|The Pussycat Dolls
+I Don't Need A Man|The Pussycat Dolls
+React|The Pussycat Dolls
+Hush Hush; Hush Hush|The Pussycat Dolls
+Whatcha Think About That|The Pussycat Dolls
+Bottle Pop|The Pussycat Dolls
+Takin' Over The World|The Pussycat Dolls
+Elevator|The Pussycat Dolls
+Sway|The Pussycat Dolls
+Right Now|The Pussycat Dolls
+Top Of The World|The Pussycat Dolls
+Feeling Good|The Pussycat Dolls
+We Went As Far As We Felt Like Going|The Pussycat Dolls
+Don't Cha |The Pussycat Dolls
+Buttons |The Pussycat Dolls
+Stickwitu|The Pussycat Dolls
+When I Grow Up|The Pussycat Dolls
+I Hate This Part |The Pussycat Dolls
+Jai Ho! (You Are My Destiny) |The Pussycat Dolls
+Beep |The Pussycat Dolls
+Wait A Minute |The Pussycat Dolls
+I Don't Need A Man |The Pussycat Dolls
+React |The Pussycat Dolls
+I Want It That Way|Backstreet Boys
+Everybody (Backstreet's Back)|Backstreet Boys
+As Long As You Love Me|Backstreet Boys
+Show Me The Meaning Of Being Lonely|Backstreet Boys
+Larger Than Life|Backstreet Boys
+Quit Playing Games (With My Heart)|Backstreet Boys
+Shape Of My Heart|Backstreet Boys
+Incomplete|Backstreet Boys
+Drowning|Backstreet Boys
+The Call|Backstreet Boys
+Get Down (You're The One For Me)|Backstreet Boys
+We've Got It Goin' On|Backstreet Boys
+Anywhere For You|Backstreet Boys
+I'll Never Break Your Heart|Backstreet Boys
+All I Have To Give|Backstreet Boys
+The One|Backstreet Boys
+More Than That|Backstreet Boys
+Just Want You To Know|Backstreet Boys
+In A World Like This|Backstreet Boys
+Don't Go Breaking My Heart|Backstreet Boys
+I Want It That Way (Acoustic)|Backstreet Boys
+Everybody (Backstreet's Back) (Acoustic)|Backstreet Boys
+As Long As You Love Me (Acoustic)|Backstreet Boys
+Show Me The Meaning Of Being Lonely (Acoustic)|Backstreet Boys
+Larger Than Life (Acoustic)|Backstreet Boys
+Quit Playing Games (With My Heart) (Acoustic)|Backstreet Boys
+Shape Of My Heart (Acoustic)|Backstreet Boys
+Incomplete (Acoustic)|Backstreet Boys
+Drowning (Acoustic)|Backstreet Boys
+The Call (Acoustic)|Backstreet Boys
+Bye Bye Bye|*NSYNC
+Tearin' Up My Heart|*NSYNC
+It's Gonna Be Me|*NSYNC
+This I Promise You|*NSYNC
+Girlfriend|*NSYNC
+Pop|*NSYNC
+Celebrity|*NSYNC
+Gone|*NSYNC
+I Want You Back|*NSYNC
+God Must Have Spent A Little More Time On You|*NSYNC
+I Drive Myself Crazy|*NSYNC
+No Strings Attached|*NSYNC
+For The Girl Who Has Everything|*NSYNC
+Digital Get Down|*NSYNC
+Just Got Paid|*NSYNC
+Better Place|*NSYNC
+Thinking Of You (I Drive Myself Crazy)|*NSYNC
+Selfish|*NSYNC
+Space Cowboy|*NSYNC
+Merry Christmas, Happy Holidays|*NSYNC
+Bye Bye Bye (Acoustic)|*NSYNC
+Tearin' Up My Heart (Acoustic)|*NSYNC
+It's Gonna Be Me (Acoustic)|*NSYNC
+This I Promise You (Acoustic)|*NSYNC
+Girlfriend (Acoustic)|*NSYNC
+Pop (Acoustic)|*NSYNC
+Celebrity (Acoustic)|*NSYNC
+Gone (Acoustic)|*NSYNC
+I Want You Back (Acoustic)|*NSYNC
+God Must Have Spent A Little More Time On You (Acoustic)|*NSYNC
+My Love|Westlife
+Uptown Girl|Westlife
+Swear It Again|Westlife
+Flying Without Wings|Westlife
+World Of Our Own|Westlife
+Mandy|Westlife
+If I Let You Go|Westlife
+Queen Of My Heart|Westlife
+You Raise Me Up|Westlife
+Fool Again|Westlife
+When You're Looking Like That|Westlife
+I Have A Dream|Westlife
+Seasons In The Sun|Westlife
+Unbreakable|Westlife
+Tonight|Westlife
+Obvious|Westlife
+The Rose|Westlife
+Beautiful In White|Westlife
+Hello My Love|Westlife
+Starlight|Westlife
+My Love (Acoustic)|Westlife
+Uptown Girl (Acoustic)|Westlife
+Swear It Again (Acoustic)|Westlife
+Flying Without Wings (Acoustic)|Westlife
+World Of Our Own (Acoustic)|Westlife
+Mandy (Acoustic)|Westlife
+If I Let You Go (Acoustic)|Westlife
+Queen Of My Heart (Acoustic)|Westlife
+You Raise Me Up (Acoustic)|Westlife
+Fool Again (Acoustic)|Westlife
+Hanggang Kailan (Umuwi Ka Na Baby)|Orange & Lemons
+Pinoy Ako|Orange & Lemons
+Yakap Sa Dilim|Orange & Lemons
+Heaven Knows (This Angel Has Flown)|Orange & Lemons
+Kathang Isip|Orange & Lemons
+Abot Kamay|Orange & Lemons
+Moonlane Gardens|Orange & Lemons
+Love In The Land Of Rubber Shoes & Dirty Ice Cream|Orange & Lemons
+La Bulaquena|Orange & Lemons
+Liham|Orange & Lemons
+Sige Na|Orange & Lemons
+Blue Moon|Orange & Lemons
+Kahit Pa|Orange & Lemons
+Pangarap|Orange & Lemons
+Ikaw At Ako|Orange & Lemons
+Just Like A Splendid Love|Orange & Lemons
+Two Stories|Orange & Lemons
+Everybody Is Waiting|Orange & Lemons
+Pag-Ibig Sa Tabing Dagat|Orange & Lemons
+Luna|Orange & Lemons
+SHAME ON YOU|The Outfield
+PLAYGROUND|The Outfield
+STRONG, STRONG WIND|Air Supply
+IF YOU LEAVE ME NOW|Chicago
+BEGINNINGS|Chicago
+COLOUR MY WORLD|Chicago
+SATURDAY IN THE PARK|Chicago
+25 OR 6 TO 4|Chicago
+MAKE ME SMILE|Chicago
+JUST YOU 'N' ME|Chicago
+FEELING STRONGER EVERY DAY|Chicago
+OLD DAYS|Chicago
+CALL ON ME|Chicago
+BABY, WHAT A BIG SURPRISE|Chicago
+ALONG COMES A WOMAN|Chicago
+I'M A MAN|Chicago
+QUESTIONS 67 AND 68|Chicago
+DOES ANYBODY REALLY KNOW WHAT TIME IT IS?|Chicago
+WHAT'S THIS WORLD COMING TO|Chicago
+LIKE YOU'LL NEVER SEE ME AGAIN|Alicia Keys
+CRAZY IN LOVE|Beyoncé, Jay-Z
+BABY BOY|Beyoncé, Sean Paul
+NAUGHTY GIRL|Beyoncé
+ME, MYSELF AND I|Beyoncé
+IRREPLACEABLE|Beyoncé
+SINGLE LADIES (PUT A RING ON IT)|Beyoncé
+DEJA VU|Beyoncé, Jay-Z
+CHECK ON IT|Beyoncé, Bun B, Slim Thug
+Line To Heaven|Introvoys
+Will I Survive|Introvoys
+Di Na Ko Aasa Pa|Introvoys
+Kaya Mo Ba|Introvoys
+Lullabye|Introvoys
+Calling All Nations|Introvoys
+More Than A Friend|Introvoys
+However Which Way|Introvoys
+Tell Me Why|Introvoys
+After The Rain|Introvoys
+Is She Really Going Out With Him|Introvoys
+Kaya Mo Ba |Introvoys
+One By One|Introvoys
+My Girl|Introvoys
+Pagtatapos|Introvoys
+Ikaw Pa Rin|Introvoys
+Barefoot|Introvoys
+Sabi Ko Na|Introvoys
+Fool|Introvoys
+Dream On|Introvoys
+Say My Name|Destiny's Child
+Survivor|Destiny's Child
+Independent Women Part I|Destiny's Child
+Bootylicious|Destiny's Child
+Lose My Breath|Destiny's Child
+Soldier|Destiny's Child, T.I., Lil Wayne
+Jumpin', Jumpin'|Destiny's Child
+Bills, Bills, Bills|Destiny's Child
+Emotion|Destiny's Child
+No, No, No|Destiny's Child, Wyclef Jean
+Girl|Destiny's Child
+Cater 2 U|Destiny's Child
+Stand Up For Love|Destiny's Child
+Temptation|Destiny's Child
+With Me|Destiny's Child
+Brown Eyes|Destiny's Child
+Bug A Boo|Destiny's Child
+Dangerously In Love 2|Destiny's Child
+Nuclear|Destiny's Child
+Through With Love|Destiny's Child
+Waterfalls|TLC
+No Scrubs|TLC
+Creep|TLC
+Unpretty|TLC
+Red Light Special|TLC
+Baby-Baby-Baby|TLC
+Ain't 2 Proud 2 Beg|TLC
+What About Your Friends|TLC
+Diggin' On You|TLC
+Hands Up|TLC
+Girl Talk|TLC
+Come Get Some|TLC, Lil Jon, Sean Paul
+Damaged|TLC
+Dear Lie|TLC
+Silly Ho|TLC
+FanMail|TLC
+I'm Good At Being Bad|TLC
+If I Was Your Girlfriend|TLC
+Meant To Be|TLC
+Way Back|TLC, Snoop Dogg
+My Life|TLC
+Free|En Vogue
+Hold On|En Vogue
+My Lovin' (You're Never Gonna Get It)|En Vogue
+Giving Him Something He Can Feel|En Vogue
+Don't Let Go (Love)|En Vogue
+Whatta Man|En Vogue, Salt-N-Pepa
+Too Gone, Too Long|En Vogue
+Never Gonna Get It|En Vogue
+Whatever|En Vogue
+Riddle|En Vogue
+Lies|En Vogue
+You Don't Have To Worry|En Vogue
+Yesterday|En Vogue
+Love U Crazy|En Vogue
+Runaway Love|En Vogue
+No, No, No (Can't Come Back)|En Vogue
+Hold On
+Kahit Kailan|South Border
+Rainbow|South Border
+Ikaw|South Border
+Love Of My Life|South Border
+Habang Atin Ang Gabi|South Border
+Sa 'Yo|South Border
+With A Smile|South Border
+Do You Believe In Me|South Border
+Time|South Border
+Usahay|South Border
+Ikaw Lang|South Border
+The Way You Look At Me|South Border
+Sana|South Border
+Pangako|South Border
+Kung Nandito Ka Lang|South Border
+Saan Ka Man Naroroon|South Border
+Naaalala Ka|South Border
+Ligaya|South Border
+Sana'y Maghintay Ang Walang Hanggan|South Border
+Ikaw Pa Rin|South Border
+Before I Let You Go|Freestyle
+This Time|Freestyle
+So Slow|Freestyle
+Once In A Lifetime|Freestyle
+Bakit Nga Ba|Freestyle
+Till They Take My Heart Away|Freestyle
+Para Sa 'Yo|Freestyle
+Naaalala Ka|Freestyle
+Pakunwari|Freestyle
+Paglisan|Freestyle
+Kung Nandito Ka Lang|Freestyle
+Kailangan Kita|Ogie Alcasid
+Nandito Ako|Ogie Alcasid
+Ikaw Sana|Ogie Alcasid
+Kung Mawawala Ka|Ogie Alcasid
+Pangako|Ogie Alcasid
+Bakit Ngayon Ka Lang|Ogie Alcasid
+Kailangan Ko'y Ikaw|Ogie Alcasid
+Sa Kanya|Ogie Alcasid
+Ikaw Ang Lahat Sa Akin|Ogie Alcasid
+Mahal Kita, Walang Iba|Ogie Alcasid
+Kahit Na|Ogie Alcasid
+Naaalala Ka|Ogie Alcasid
+Pangarap Ko Ang Ibigin Ka|Ogie Alcasid
+Huwag Ka Nang Umiyak|Ogie Alcasid
+Ikaw Lang|Ogie Alcasid
+Sana|Ogie Alcasid
+Tuloy Pa Rin|Ogie Alcasid
+Huwag Naman|Ogie Alcasid
+Perfect|Ogie Alcasid
+Alaala|Ogie Alcasid
+Kailangan Kita (Acoustic)|Ogie Alcasid
+Nandito Ako (Acoustic)|Ogie Alcasid
+Ikaw Sana (Acoustic)|Ogie Alcasid
+Kung Mawawala Ka (Acoustic)|Ogie Alcasid
+Pangako (Acoustic)|Ogie Alcasid
+Kailangan Ko'y Ikaw (Acoustic)|Ogie Alcasid
+Ikaw Ang Lahat Sa Akin (Acoustic
+Maging Sino Ka Man|Sharon Cuneta
+Mr. DJ|Sharon Cuneta
+Sana'y Wala Nang Wakas|Sharon Cuneta
+Kahit Maputi Na Ang Buhok Ko|Sharon Cuneta
+Bituing Walang Ningning|Sharon Cuneta
+Pangako Sa 'Yo|Sharon Cuneta
+Sana'y Maghintay Ang Walang Hanggan|Sharon Cuneta
+High School Life|Sharon Cuneta
+Langis At Tubig|Sharon Cuneta
+Ikaw|Sharon Cuneta
+Tayong Dalawa|Sharon Cuneta
+P.S. I Love You|Sharon Cuneta
+Kahit Konting Pagtingin|Sharon Cuneta
+Kung Kailangan Mo Ako|Sharon Cuneta
+Sa Hirap At Ginhawa|Sharon Cuneta
+Bakit Ba Naman|Sharon Cuneta
+Dear Heart|Sharon Cuneta
+Ngayon At Kailanman|Sharon Cuneta
+Maging Sino Ka Man (Acoustic)|Sharon Cuneta
+Mr. DJ (Acoustic)|Sharon Cuneta
+Tala|Sarah Geronimo
+Kilometro|Sarah Geronimo
+Forever's Not Enough|Sarah Geronimo
+Ikot-Ikot|Sarah Geronimo
+Dati|Sam Concepcion, Tippi Ocampo, Sarah Geronimo
+Isa Pa With Feelings|Sarah Geronimo
+Sino Nga Ba Siya|Sarah Geronimo
+Maybe This Time|Sarah Geronimo
+Minamahal|Sarah Geronimo
+Ikaw|Sarah Geronimo
+Sa Susunod Na Habang Buhay|Sarah Geronimo
+Dahil Minahal Mo Ako|Sarah Geronimo
+Kung Siya Ang Mahal
+Tanging Ikaw|Freestyle
+Sana|Freestyle
+Naaalala Ka (Acoustic)|Freestyle
+Bakit Ba|Freestyle
+Ikaw Pa Rin|Freestyle
+Ikaw Lang|Freestyle
+Pangako|Freestyle
+Kahit Na|Freestyle
+Wala Na|Freestyle
+Tell Me|MYMP
+Especially For You|MYMP
+Get Me|MYMP
+Only Reminds Me Of You|MYMP
+Set You Free|MYMP
+A Little Bit|MYMP
+Now That You're Gone|MYMP
+Sa Aking Pag-Iisa|MYMP
+Kailan|MYMP
+Hide And Seek|MYMP
+One More Try|MYMP
+Tibok Ng Puso|MYMP
+Kaya Mo Ba|MYMP
+Huwag Ka Nang Umiyak|MYMP
+Ikaw Lang|MYMP
+Sana|MYMP
+Pangako|MYMP
+Kung Nandito Ka Lang|MYMP
+Bakit Ba|MYMP
+Ikaw Pa Rin|MYMP
+Torete|Moonstar88
+Popcorn|Moonstar88
+Sulat|Moonstar88
+Migraine|Moonstar88
+Ang Pag-Ibig Kong Ito|Moonstar88
+Sana|Moonstar88
+Di Lang Ikaw|Moonstar88
+Tadhana|Moonstar88
+Sa Wakas|Moonstar88
+Paasa|Moonstar88
+Fall On Me|Moonstar88
+Tulad Ng Dati|Moonstar88
+Panaginip|Moonstar88
+Ayokong Ma-Inlove|Moonstar88
+Kundiman|Moonstar88
+Para Sa Akin|Moonstar88
+Lahat Ng Ito|Moonstar88
+Bago Mo Ako Iwan|Moonstar88
+Parola|Moonstar88
+Mahal Pa Rin Kita|Moonstar88
+UPGRADE U|Beyoncé, Jay-Z
+WE BELONG TOGETHER|Mariah Carey
+Pano|Zack Tabudlo
+Binibini|Zack Tabudlo
+Habang Buhay|Zack Tabudlo
+Sigurado|Zack Tabudlo
+Iyong Iyo|Zack Tabudlo
+Hindi Ko Kaya|Zack Tabudlo
+Asan Ka Na Ba|Zack Tabudlo
+Give Me Your Forever|Zack Tabudlo
+Nangangamba|Zack Tabudlo
+Ba't Gano'n|Zack Tabudlo
+Isa Pa|Zack Tabudlo
+Dito Ka Lang|Zack Tabudlo
+Yakap|Zack Tabudlo
+Akin Ka Na Lang|Zack Tabudlo
+Sana|Zack Tabudlo
+Pangako|Zack Tabudlo
+Kundiman|Zack Tabudlo
+Kilig|Zack Tabudlo
+Unti-Unti|Zack Tabudlo
+Sa'yo|Zack Tabudlo
+DON'T FORGET ABOUT US|Mariah Carey
+TOUCH MY BODY|Mariah Carey
+More Than Words|Extreme
+Hole Hearted|Extreme
+Get The Funk Out|Extreme
+Decadence Dance|Extreme
+Rest In Peace|Extreme
+Stop The World|Extreme
+Tragic Comic|Extreme
+Am I Ever Gonna Change|Extreme
+Cupid's Dead|Extreme
+Hip Today|Extreme
+Song For Love|Extreme
+Money (In God We Trust)|Extreme
+Play With Me|Extreme
+It's A Monster|Extreme
+When I'm President|Extreme
+Suzi (Wants Her All Day What?)|Extreme
+Mutha (Don't Wanna Go To School Today)|Extreme
+Kid Ego|Extreme
+Teacher's Pet|Extreme
+Little Girls|Extreme
+Eye Of The Tiger|Survivor
+Burning Heart|Survivor
+The Search Is Over|Survivor
+High On You|Survivor
+I Can't Hold Back|Survivor
+Is This Love|Survivor
+American Heartbeat|Survivor
+Poor Man's Son|Survivor
+Caught In The Game|Survivor
+Ever Since The World Began|Survivor
+Broken Promises|Survivor
+Man Against The World|Survivor
+When Seconds Count|Survivor
+Desperate Dreams|Survivor
+Feels Like Love|Survivor
+Across The Miles|Survivor
+Didn't Know It Was Love|Survivor
+Can't Let You Go|Survivor
+First Night|Survivor
+Summer Nights|Survivor
+Crazy In Love|Beyoncé, Jay-Z
+Halo|Beyoncé
+Single Ladies (Put A Ring On It)|Beyoncé
+Irreplaceable|Beyoncé
+Drunk In Love|Beyoncé, Jay-Z
+Love On Top|Beyoncé
+Formation|Beyoncé
+Run The World (Girls)|Beyoncé
+If I Were A Boy|Beyoncé
+Listen|Beyoncé
+Beautiful Liar|Beyoncé, Shakira
+Naughty Girl|Beyoncé
+Baby Boy|Beyoncé, Sean Paul
+Check On It|Beyoncé, Slim Thug
+Partition|Beyoncé
+XO|Beyoncé
+Countdown|Beyoncé
+Sweet Dreams|Beyoncé
+Diva|Beyoncé
+Break My Soul|Beyoncé
+Cuff It|Beyoncé
+Texas Hold 'Em|Beyoncé
+16 Carriages|Beyoncé
+Sorry|Beyoncé
+Hold Up|Beyoncé
+Freedom|Beyoncé, Kendrick Lamar
+Spirit|Beyoncé
+Be Alive|Beyoncé
+Alien Superstar|Beyoncé
+Church Girl|Beyoncé
+What's Love Got To Do With It|Tina Turner
+Proud Mary|Tina Turner
+Simply The Best|Tina Turner
+Private D
+OBSESSED|Mariah Carey
+SHAKE IT OFF|Mariah Carey
+FOOLISH|Ashanti
+ALWAYS ON TIME|Ja Rule, Ashanti
+Magdalena|Freddie Aguilar
+Mindanao|Freddie Aguilar
+Katarungan|Freddie Aguilar
+Kumusta Ka Aking Mahal|Freddie Aguilar
+Bulag Pipi At Bingi|Freddie Aguilar
+Estudyante Blues|Freddie Aguilar
+Ipaglalaban Ko|Freddie Aguilar
+Olongapo|Freddie Aguilar
+Lalaki|Freddie Aguilar
+Kumusta Ka Aking Mahal |Freddie Aguilar
+Anak |Freddie Aguilar
+Magdalena |Freddie Aguilar
+Mindanao |Freddie Aguilar
+Katarungan |Freddie Aguilar
+Bulag Pipi At Bingi |Freddie Aguilar
+Estudyante Blues |Freddie Aguilar
+Ipaglalaban Ko |Freddie Aguilar
+Olongapo |Freddie Aguilar
+Lalaki |Freddie Aguilar
+Anak |Freddie Aguilar
+Magdalena |Freddie Aguilar
+Mindanao |Freddie Aguilar
+Katarungan |Freddie Aguilar
+Kumusta Ka Aking Mahal |Freddie Aguilar
+Bulag Pipi At Bingi |Freddie Aguilar
+Estudyante Blues |Freddie Aguilar
+Ip
+WHAT'S LUV?|Fat Joe, Ja Rule, Ashanti
+Mahirap Magmahal Ng Syota Ng Iba|Rockstar
+Partida|Rockstar
+Ikaw Lang|Rockstar
+Hindi Na Bale|Rockstar
+Mahal Pa Rin Kita|Rockstar
+Pagsamo|Rockstar
+Sana|Rockstar
+Kung Nandito Ka Lang|Rockstar
+Pangako|Rockstar
+Ikaw Pa Rin|Rockstar
+Sana'y Maghintay|Rockstar
+Kahit Na|Rockstar
+Naaalala Ka|Rockstar
+Tuloy Pa Rin|Rockstar
+Huwag Naman|Rockstar
+Perfect|Rockstar
+Alaala|Rockstar
+Kundiman|Rockstar
+Sa Puso Ko|Rockstar
+Dedma|Rockstar
+Ikaw Ang Mahal Ko|Rockstar 2
+Mahal Kita|Rockstar 2
+Sana'y Ikaw Na Nga|Rockstar 2
+Ikaw Lang|Rockstar 2
+Pangako|Rockstar 2
+Kung Nandito Ka Lang|Rockstar 2
+Sana|Rockstar 2
+Kahit Na|Rockstar 2
+Naaalala Ka|Rockstar 2
+Ikaw Pa Rin|Rockstar 2
+Tuloy Pa Rin|Rockstar 2
+Huwag Naman|Rockstar 2
+Perfect|Rockstar 2
+Alaala|Rockstar 2
+Kundiman|Rockstar 2
+Sa Puso Ko|Rockstar 2
+Dedma|Rockstar 2
+Mahirap Magmahal Ng Syota Ng Iba|Rockstar 2
+Partida|Rockstar 2
+Mahal Pa Rin Kita|Rockstar 2
+Yakap
+MESMERIZE|Ja Rule, Ashanti
+ROCK WIT U (AWWW BABY)|Ashanti
+LET ME LOVE YOU|Mario
+JUST A FRIEND 2002|Mario
+CRYING OUT FOR ME|Mario
+SO SICK|Ne-Yo
+SEXY LOVE|Ne-Yo
+BECAUSE OF YOU|Ne-Yo
+MISS INDEPENDENT|Ne-Yo
+CLOSER|Ne-Yo
+MAD|Ne-Yo
+BABE|Styx
+COME SAIL AWAY|Styx
+MR. ROBOTO|Styx
+TOO MUCH TIME ON MY HANDS|Styx
+RENEGADE|Styx
+LADY|Styx
+BLUE COLLAR MAN (LONG NIGHTS)|Styx
+THE BEST OF TIMES|Styx
+SHOW ME THE WAY|Styx
+LOVE IS THE RITUAL|Styx
+FOOLING YOURSELF (THE ANGRY YOUNG MAN)|Styx
+CRYSTAL BALL|Styx
+DON'T LET IT END|Styx
+COME SAIL AWAY (LIVE)|Styx
+BOAT ON THE RIVER|Styx
+LIGHTS|Styx
+LAZY|Styx
+SHE'S A STAR|Styx
+HIGH ENOUGH|Styx
+MISS AMERICA|Styx
+SAY MY NAME|Destiny's Child
+INDEPENDENT WOMEN PART I|Destiny's Child
+SURVIVOR|Destiny's Child
+BOOTYLICIOUS|Destiny's Child
+LOSE MY BREATH|Destiny's Child
+SOLDIER|Destiny's Child, T.I., Lil Wayne
+Huwag Naman|True Faith
+Perfect|True Faith
+Alaala|True Faith
+Kundiman|True Faith
+Dedma|True Faith
+Ambon|True Faith
+Sumbong|True Faith
+Get It On|True Faith
+Sa Puso Ko|True Faith
+Ang Buhay Ko|True Faith
+Kumusta Ka|True Faith
+Ikaw Lang|True Faith
+Kahit Na|True Faith
+Pangako|True Faith
+Sana|True Faith
+Naaalala Ka|True Faith
+Tuloy Pa Rin|True Faith
+Sa Aking Pag-Iisa|True Faith
+Huwag Naman (Acoustic)|True Faith
+Perfect (Acoustic)|True Faith
+Your Universe|Rico Blanco
+Antukin|Rico Blanco
+Yugto|Rico Blanco
+Posible|Rico Blanco
+Umaasa|Rico Blanco
+Balisong|Rico Blanco
+Liwanag Sa Dilim|Rico Blanco
+Bulong|Rico Blanco
+241|Rico Blanco
+Your Universe (Acoustic)|Rico Blanco
+This Too Shall Pass|Rico Blanco
+Walang Iwanan|Rico Blanco
+Videoke Queen|Rico Blanco
+Happy|Rico Blanco
+Magkaibang Mundo|Rico Blanco
+Ikaw Ang Liwanag At Ligaya|Rico Blanco
+Kahit Walang Sabihin|Rico Blanco
+Amats|Rico Blanco
+Palibot-Libot|Rico Blanco
+Halik Sa Hangin|Rico Blanco
+Hallelujah|Bamboo
+Noypi|Bamboo
+Tatsulok|Bamboo
+Hudas|Bamboo
+Mr. Clay|Bamboo
+Masaya|Bamboo
+Much Has Been Said|Bamboo
+Argos|Bamboo
+Muli|Bamboo
+Truth|Bamboo
+Faucet|Bamboo
+So Far Away|Bamboo
+Peace Man|Bamboo
+Kalayaan|Bamboo
+Firepower|Bamboo
+Take Me Down|Bamboo
+In This Life|Bamboo
+Kailan|Bamboo
+Last Days On A Cruise Ship|Bamboo
+Elesi|Bamboo
+CATER 2 U|Destiny's Child
+DILEMMA|Nelly, Kelly Rowland
+HOT IN HERRE|Nelly
+RIDE WIT ME|Nelly, City Spud
+MY PLACE|Nelly, Jaheim
+GRILLZ|Nelly, Paul Wall, Ali, Gipp
+1, 2 STEP|Ciara, Missy Elliott
+GOODIES|Ciara, Petey Pablo
+LIKE A BOY|Ciara
+Don't Speak|No Doubt
+Just A Girl|No Doubt
+Underneath It All|No Doubt, Lady Saw
+Hella Good|No Doubt
+Spiderwebs|No Doubt
+Hey Baby|No Doubt, Bounty Killer
+It's My Life|No Doubt
+Bathwater|No Doubt
+Sunday Morning|No Doubt
+New|No Doubt
+Ex-Girlfriend|No Doubt
+Simple Kind Of Life|No Doubt
+Don't Speak (Live)|No Doubt
+Just A Girl (Live)|No Doubt
+Underneath It All (Live)|No Doubt
+Hella Good (Live)|No Doubt
+Spiderwebs (Live)|No Doubt
+Hey Baby (Live)|No Doubt
+It's My Life (Live)|No Doubt
+Bathwater (Live)|No Doubt
+All Star|Smash Mouth
+Walkin' On The Sun|Smash Mouth
+Then The Morning Comes|Smash Mouth
+I'm A Believer|Smash Mouth
+Why Can't We Be
+Rude|MAGIC!
+No Way No|MAGIC!
+Don't Kill The Magic|MAGIC!
+Let Your Hair Down|MAGIC!
+Paradise|MAGIC!
+Red Dress|MAGIC!
+Kiss Me|MAGIC!
+No Evil|MAGIC!
+Sun|MAGIC!
+Lay You Down Easy|MAGIC!, Sean Paul
+Santeria|Sublime
+What I Got|Sublime
+Wrong Way|Sublime
+Doin' Time|Sublime
+Badfish|Sublime
+Caress Me Down|Sublime
+Smoke Two Joints|Sublime
+Date Rape|Sublime
+April 29, 1992 (Miami)|Sublime
+Garden Grove|Sublime
+PROMISE|Ciara
+LOVE, SEX & MAGIC|Ciara, Justin Timberlake
+HARANA|Parokya Ni Edgar
+HALAGA|Parokya Ni Edgar
+BULAKLAK|Parokya Ni Edgar
+PANGARAP LANG KITA|Parokya Ni Edgar, Happee Sy
+YOUR SONG (MY ONE AND ONLY YOU)|Parokya Ni Edgar
+MR. SUAVE|Parokya Ni Edgar
+INUMAN NA|Parokya Ni Edgar
+BAGSOK|Parokya Ni Edgar
+BATO SA BUHANGIN|Parokya Ni Edgar
+GITARA|Parokya Ni Edgar
+SAYANG|Parokya Ni Edgar
+THE YES YES SHOW|Parokya Ni Edgar
+Magbalik|Callalily
+Pasan|Callalily
+Stars|Callalily
+Hintay|Callalily
+Susundan|Callalily
+Insane|Callalily
+Bitter Song|Callalily
+Ex|Callalily
+Take My Hand|Callalily
+Is This The End|Callalily
+Minsan|Callalily
+Litrato|Callalily
+San Ako|Callalily
+Yakap|Callalily
+Pasensya Ka Na|Callalily
+Panalo|Callalily
+Baliw|Callalily
+Wala Na|Callalily
+Unti-Unti|Callalily
+Walang Hanggan|Callalily
+SILVERTOES|Parokya Ni Edgar
+CHIKININI|Parokya Ni Edgar
+PAPEL|Parokya Ni Edgar
+ONE AND ONLY YOU|Parokya Ni Edgar
+Huwag Na Huwag Mong Sasabihin|Kitchie Nadal
+Same Ground|Kitchie Nadal
+Wag Na Wag Mong Sasabihin|Kitchie Nadal
+Bulong|Kitchie Nadal
+Running|Kitchie Nadal
+Fire|Kitchie Nadal
+Crazy For You|Kitchie Nadal
+Malaya|Kitchie Nadal
+Antigong Bulaklak|Kitchie Nadal
+Daan|Kitchie Nadal
+Simula|Kitchie Nadal
+I Need You|Kitchie Nadal
+The Edge|Kitchie Nadal
+Sayang|Kitchie Nadal
+Ipagpatawad|Kitchie Nadal
+Lunas|Kitchie Nadal
+Nandito|Kitchie Nadal
+Sino Pa Ba|Kitchie Nadal
+Halika|Kitchie Nadal
+Bago|Kitchie Nadal
+Lonely|Konvict Muzik|Akon
+Smack That|Akon, Eminem
+Don't Matter|Akon
+Beautiful|Akon, Colby O'Donis, Kardinal Offishall
+Right Now (Na Na Na)|Akon
+I Wanna Love You|Akon, Snoop Dogg
+Sorry, Blame It On Me|Akon
+Dangerous|Akon, Kardinal Offishall
+Ghetto|Akon
+Bananza (Belly Dancer)|Akon
+Locked Up|Akon, Styles P
+Soul Survivor|Akon, Young Jeezy
+Never Took The Time|Akon
+Mama Africa|Akon
+Pot Of Gold|Akon
+No More|Konvict Muzik|Akon
+Belly Dancer|Konvict Muzik|Akon
+Keep Up|Konvict Muzik|Akon
+Freedom|Konvict Muzik|Akon
+Angel|Akon
+LAST TIME|Parokya Ni Edgar
+AKALA|Parokya Ni Edgar
+MAG-INGAT KA|Parokya Ni Edgar
+BOY KULOT|Parokya Ni Edgar
+RUN IT!|Chris Brown, Juelz Santana
+YO (EXCUSE ME MISS)|Chris Brown
+GIMME THAT|Chris Brown, Lil Wayne
+WITH YOU|Chris Brown
+KISS KISS|Chris Brown, T-Pain
+FOREVER|Chris Brown
+SAY GOODBYE|Chris Brown
+TAKE YOU DOWN|Chris Brown
+BUY U A DRANK (SHAWTY SNAPPIN')|T-Pain, Yung Joc
+BARTENDER|T-Pain, Akon
+I WANT TO KNOW WHAT LOVE IS|Foreigner
+COLD AS ICE|Foreigner
+JUKE BOX HERO|Foreigner
+WAITING FOR A GIRL LIKE YOU|Foreigner
+URGENT|Foreigner
+HOT BLOODED|Foreigner
+SAY YOU WILL|Foreigner
+THAT WAS YESTERDAY|Foreigner
+FEELS LIKE THE FIRST TIME|Foreigner
+DOUBLE VISION|Foreigner
+HEAD GAMES|Foreigner
+DIRTY WHITE BOY|Foreigner
+BLUE MORNING, BLUE DAY|Foreigner
+STARRIDER|Foreigner
+REV ON THE RED LINE|Foreigner
+BREAK IT UP|Foreigner
+LOVE OF A LIFETIME|Firehouse
+WHEN I LOOK INTO YOUR EYES|Firehouse
+DON'T TREAT ME BAD|Firehouse
+I LIVE MY LIFE FOR YOU|Firehouse
+HERE FOR YOU|Firehouse
+ALL SHE WROTE|Firehouse
+REACH FOR THE SKY|Firehouse
+SHAKE & TUMBLE|Firehouse
+LIVING IN A WORLD|Firehouse
+HOME|Firehouse
+OVER NIGHT SENSATION|Firehouse
+HOLD YOUR FIRE|Firehouse
+SOMETHIN' BOUT YOUR BODY|Firehouse
+ROCK ON THE RADIO|Firehouse
+SUGO|Sandwich
+BETAMAX|Sandwich
+PROBLEM|Sandwich
+KENDI|Sandwich
+ZAIDEE|Sandwich
+SUNDAY |Sandwich
+DVDX|Sandwich
+TWO TRICK PONY|Sandwich
+WALANG KADALAGAN|Sandwich
+SECURITY|Sandwich
+HUMANDA KA|Sandwich
+HUMANKIND|Sandwich
+MANILA BAY|Sandwich
+SULAT|Sandwich
+MARIPOSA|Sandwich
+MAHALAGA|Sandwich
+FLIPTRIX|Sandwich
+KARERA|Sandwich
+LIGAW|Sandwich
+BAKAS|Sandwich
+MAMA DIDN'T RAISE NO FOOL|Firehouse
+BROKEN SONNET|Hale
+THE DAY YOU SAID GOODNIGHT|Hale
+KUNG WALA KA|Hale
+BLUE SKY|Hale
+PITONG ARAW|Hale
+TAKING THE SKY|Hale
+TOUCH OF LOVE|Hale
+MAGKAIBANG MUNDO|Hale
+WALTZ|Hale
+BURNING WITH MY BROTHERS|Hale
+BAHAY KUBO|Hale
+PANGAKO|Hale
+DAHIL SA YO|Hale
+Raining In Manila|Lola Amour
+Fallen|Lola Amour
+Maybe Maybe|Lola Amour
+Pwede Ba|Lola Amour
+San Ka Na|Lola Amour
+Uhaw|Lola Amour
+Fools|Lola Amour
+Partida|Lola Amour
+Bali|Lola Amour
+No Tomorrow|Lola Amour
+Closer Than Before|Lola Amour
+Dito Ka Lang|Lola Amour
+Madonna|Lola Amour
+Paano|Huwag Kang Matakot|Lola Amour
+The Moment I Met You|Lola Amour
+Wala Na Tayo|Lola Amour
+Bakit|Lola Amour
+Hindi Na|Hindi Na|Lola Amour
+Bituin|Lola Amour
+Gusto Ko|Lola Amour
+KUNDIMAN|Hale
+STARTING OVER AGAIN|Hale
+PILOT|Hale
+GIVE ME A SIGN|Hale
+PINGPONG|Hale
+BORN TO BE WILD|Hale
+AALIYA|Hale
+UNCONDITIONAL|Firehouse
+CRASH|Firehouse
+DON'T WALK AWAY|Firehouse
+LOVE IS A DANGEROUS THING|Firehouse
+LET'S TAKE IT TO THE TOP|Firehouse
+Akin Ka Na Lang|Itchyworms
+Beer|Itchyworms
+Di Na Muli|Itchyworms
+Penge Naman Ako Niyan|Itchyworms
+Gusto Ko Lamang Sa Buhay|Itchyworms
+Ayokong Tumanda|Itchyworms
+Buwan|Itchyworms
+Kaba|Itchyworms
+Love Team|Itchyworms
+Pagsuko|Itchyworms
+Ligaya|Itchyworms
+Malayang Pag-Ibig|Itchyworms
+Hari Ng Pag-Ibig|Itchyworms
+Awit Ng Pag-Ibig|Itchyworms
+Kailangan Ka Pa Rin|Itchyworms
+Baliktad|Itchyworms
+Kahit Na|Itchyworms
+Serye|Itchyworms
+Sino Siya|Itchyworms
+Kahapon|Itchyworms
+WHEN IT COMES TO LOVE|Foreigner
+I DON'T WANT TO LIVE WITHOUT YOU|Foreigner
+LOVE HAS TAKEN ITS TOLL|Foreigner
+SOMEONE TO REMEMBER|Foreigner
+I'M SPRUNG|T-Pain
+Where Is The Love?|Black Eyed Peas
+My Humps|Black Eyed Peas
+I Gotta Feeling|Black Eyed Peas
+Boom Boom Pow|Black Eyed Peas
+Meet Me Halfway|Black Eyed Peas
+Pump It|Black Eyed Peas
+Imma Be|Black Eyed Peas
+Rock That Body|Black Eyed Peas
+Don't Phunk With My Heart|Black Eyed Peas
+Let's Get It Started|Black Eyed Peas
+Shut Up|Black Eyed Peas
+Don't Lie|Black Eyed Peas
+The Time (Dirty Bit)|Black Eyed Peas
+Just Can't Get Enough|Black Eyed Peas
+Fergalicious|Black Eyed Peas
+Mas Que Nada|Black Eyed Peas, Sergio Mendes
+Hey Mama|Black Eyed Peas
+My Style|Black Eyed Peas, Justin Timberlake
+Bebot|Black Eyed Peas
+Glamorous|Black Eyed Peas
+CAN'T BELIEVE IT|T-Pain, Lil Wayne
+FAMILY AFFAIR|Mary J. Blige
+NO MORE DRAMA|Mary J. Blige
+BE WITHOUT YOU|Mary J. Blige
+JUST F
+MADE YOU LOOK|Meghan Trainor
+ALL ABOUT THAT BASS|Meghan Trainor
+CUFF IT|Beyonce
+TEXAS HOLD EM|Beyonce
+BREAK MY SOUL|Beyonce
+PAINT THE TOWN RED|Doja Cat
+SAY SO|Doja Cat
+KISS ME MORE|Doja Cat
+WOMAN|Doja Cat
+VAMPIRE|Olivia Rodrigo
+HEY JUDE|The Beatles
+LET IT BE|The Beatles
+YESTERDAY|The Beatles
+COME TOGETHER|The Beatles
+SOMETHING|The Beatles
+HERE COMES THE SUN|The Beatles
+I WANT TO HOLD YOUR HAND|The Beatles
+LOVE ME DO|The Beatles
+SHE LOVES YOU|The Beatles
+CAN'T BUY ME LOVE|The Beatles
+A HARD DAY'S NIGHT|The Beatles
+HELP!|The Beatles
+ALL YOU NEED IS LOVE|The Beatles
+SUMMER OF '69|Bryan Adams
+HEAVEN|Bryan Adams
+EVERYTHING I DO (I DO IT FOR YOU)|Bryan Adams
+RUN TO YOU|Bryan Adams
+CUTS LIKE A KNIFE|Bryan Adams
+PLEASE FORGIVE ME|Bryan Adams
+HAVE YOU EVER REALLY LOVED A WOMAN?|Bryan Adams
+WIND OF CHANGE|Scorpions
+ROCK YOU LIKE A HURRICANE|Scorpions
+STILL LOVING YOU|Scorpions
+SEND ME AN ANGEL|Scorpions
+NO ONE LIKE YOU|Scorpions
+HOLIDAY|Scorpions
+WHEN THE SMOKE IS GOING DOWN|Scorpions
+ALWAYS SOMEWHERE|Scorpions
+LADY STARLIGHT|Scorpions
+BIG CITY NIGHTS|Scorpions
+RHYTHM OF LOVE|Scorpions
+BELIEVE IN LOVE|Scorpions
+LOVE OF MY LIFE|Scorpions
+WHITE DOVE|Scorpions
+YOU AND I|Scorpions
+I'M LEAVING YOU|Scorpions
+UNDER THE SAME SUN|Scorpions
+LONELY NIGHTS|Scorpions
+YOU'RE THE ONE|Scorpions
+HERE IN MY HEART|Scorpions
+STRAIGHT FROM THE HEART|Bryan Adams
+ALL FOR LOVE|Bryan Adams
+CAN'T STOP THIS THING WE STARTED|Bryan Adams
+HEAT OF THE NIGHT|Bryan Adams
+ONE NIGHT LOVE AFFAIR|Bryan Adams
+IT'S ONLY LOVE|Bryan Adams, Tina Turner
+LET'S MAKE A NIGHT TO REMEMBER|Bryan Adams
+THE ONLY THING THAT LOOKS GOOD ON ME IS YOU|Bryan Adams
+WHEN YOU'RE GONE|Bryan Adams, Mel C
+CLOUD NUMBER NINE|Bryan Adams
+HERE I AM|Bryan Adams
+BACK TO YOU|Bryan Adams
+TWIST AND SHOUT|The Beatles
+OB-LA-DI, OB-LA-DA|The Beatles
+GET BACK|The Beatles
+PENNY LANE|The Beatles
+ELEANOR RIGBY|The Beatles
+IN MY LIFE|The Beatles
+THE LONG AND WINDING ROAD|The Beatles
+GREEN TINTED|Mr.Big
+GET HIM BACK|Olivia Rodrigo
+DEJA VU|Olivia Rodrigo
+HAPPIER THAN EVER|Billie Eilish
+BAD GUY|Billie Eilish
+BIRDS OF A FEATHER|Billie Eilish
+WILDFLOWER|Billie Eilish
+LUNCH|Billie Eilish
+CHIHIRO|Billie Eilish
+ESPRRESSO|Sabrina Carpenter
+PLEASE PLEASE PLEASE|Sabrina Carpenter
+FEATHER|Sabrina Carpenter
+NONSENSE|Sabrina Carpenter
+TASTE|Sabrina Carpenter
+BED CHEM|Sabrina Carpenter
+A BAR SONG|Shaboozey
+I HAD SOME HELP|Post Malone
+BEAUTIFUL THINGS|Benson Boone
+LOSE CONTROL|Teddy Swims
+STICK SEASON|Noah Kahan
+SNOOZE|SZA
+KILL BILL|SZA
+GOOD DAYS|SZA
+BLINDING LIGHTS|The Weeknd
+CREEPIN|Metro Boomin
+SPRINTER|Central Cee & Dave
+DAYLIGHT|David Kushner
+CALM DOWN|Rema & Selena Gomez
+UNWRITTEN|Natasha Bedingfield
+APT|Rose & Bruno Mars
+DIE WITH A SMILE|Lady Gaga & Bruno Mars
+TOO SWEET|Hozier
+I REMEMBER EVERYTHING|Zach Bryan
+LAST NIGHT|Morgan Wallen
+THINKIN BOUT ME|Morgan Wallen
+FAST CAR|Tracy Chapman
+FAST CAR|Luke Combs
+AI|Lady Gaga
+EYE IN THE SKY|Alan Parsons Project
+DON'T ANSWER ME|Alan Parsons Project
+TIME|Alan Parsons Project
+OLD AND WISE|Alan Parsons Project
+GAMES PEOPLE PLAY|Alan Parsons Project
+SIRIUS|Alan Parsons Project
+I WOULDN'T WANT TO BE LIKE YOU|Alan Parsons Project
+DAMNED IF I DO|Alan Parsons Project
+I ROBOT|Alan Parsons Project
+DAY AFTER DAY (THE SHOW MUST GO ON)|Alan Parsons Project
+STITCHES AND BURNS|Fra Lippo Lippi
+LIGHT AND SHADE|Fra Lippo Lippi
+BEAUTY AND MADNESS|Fra Lippo Lippi
+LATER|Fra Lippo Lippi
+COME SUMMER|Fra Lippo Lippi
+MOTHER'S LITTLE SOLDIER|Fra Lippo Lippi
+REGARDING A PARADE|Fra Lippo Lippi
+SAY SOMETHING|Fra Lippo Lippi
+IN SILENCE|Fra Lippo Lippi
+SHOULD WE HAVE BEEN|Fra Lippo Lippi
+EVEN TALL TREES BEND|Fra Lippo Lippi
+THE DISTANCE BETWEEN US|Fra Lippo Lippi
+MONEY AND GOLD|Fra Lippo Lippi
+HOMESICK|Fra Lippo Lippi
+ANGEL|Fra Lippo Lippi
+MOMENTUM|Fra Lippo Lippi
+CRASH|Fra Lippo Lippi
+WASTED|Fra Lippo Lippi
+SAY ANYTHING|Fra Lippo Lippi
+IN SILENCE (REMIX)|Fra Lippo Lippi
+BREAKDOWN|Alan Parsons Project
+PSYCHOBABBLE|Alan Parsons Project
+PRIME TIME|Alan Parsons Project
+DON'T LET IT SHOW|Alan Parsons Project
+YOU'RE GONNA GET YOUR FINGERS BURNED|Alan Parsons Project
+SILENCE AND I|Alan Parsons Project
+AMMONIA AVENUE|Alan Parsons Project
+THE TURN OF A FRIENDLY CARD (PART ONE)|Alan Parsons Project
+SOME OTHER TIME|Alan Parsons Project
+STANDING ON HIGHER GROUND|Alan Parsons Project
+ABRACADABRA|Lady Gaga
+GARDEN OF EDEN|Lady Gaga`;
+const baseList=[]; const seen=new Set();
+RAW.trim().split("\n").forEach(line=>{ const [t,a]=line.split("|"); if(!t) return; const song={title:titleCase(t.trim()), artist:(a||"").trim()}; const k=keyOf(song); if(!seen.has(k)){ seen.add(k); baseList.push(song); } });
+baseList.sort((x,y)=>x.title.localeCompare(y.title));
+let authorSongs=JSON.parse(localStorage.getItem("banda_library")||"[]");
+let setlist=JSON.parse(localStorage.getItem("banda_setlist")||"[]");
+let playlistName=localStorage.getItem("banda_playlist_name")||"Playlist";
+function allSongs(){ const all=[...baseList,...authorSongs]; const m=new Map(); all.forEach(s=>{ if(!m.has(keyOf(s))) m.set(keyOf(s),s); }); return [...m.values()].sort((a,b)=>a.title.localeCompare(b.title)); }
+const isUserSong=s=>authorSongs.some(x=>keyOf(x)===keyOf(s));
+const canEdit=s=>true;
+const saveAll=()=>{ try{ localStorage.setItem("banda_setlist",JSON.stringify(setlist)); localStorage.setItem("banda_playlist_name",playlistName); localStorage.setItem("banda_library",JSON.stringify(authorSongs)); }catch(e){} };
+let mode="main", view="main", tempSet=[], cur=[], old=null, adding=false, bulkMode=false;
+let drag={on:false,pending:false,justDragged:false,src:null,idx:-1,offY:0,el:null,ph:null,lastY:0,holdTimer:null,holding:false,startY:0,startX:0,raf:0};
+const $=id=>document.getElementById(id);
+const showToast=t=>{ const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200); };
+const updateAuthUI=()=>{};
+const setAuthor=v=>{};
+const playlistText=()=>playlistName+" ("+setlist.length+" songs)\n"+setlist.map((s,i)=>(i+1)+". "+s.title+(s.artist?" - "+s.artist:"")).join("\n")+"\n";
+const shareLink=()=>{ const l=location.href.split("#")[0].split("?")[0]; if(!l||l.startsWith("file:")) return ""; return l+"#playlist="+encodeURIComponent(JSON.stringify({name:playlistName,songs:setlist})); };
+const copyText=(t,msg)=>{ if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>showToast(msg||"Copied!")).catch(()=>fallbackCopy(t,msg)); else fallbackCopy(t,msg); };
+function fallbackCopy(t,msg){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); showToast(msg||"Copied!")}catch(e){} ta.remove(); }
+function syncBulkBar(){
+  if(view==="main" && mode==="select"){
+    $("bulkBar").classList.add("show");
+    $("addAllBtn").textContent="+ Add All Shown ("+cur.length+")";
+  } else $("bulkBar").classList.remove("show");
+}
+function render(){
+  document.body.classList.toggle("playlist-mode", view==="playlistPage");
+    if($("playlistHint")) $("playlistHint").style.display = view==="playlistPage" ? "block" : "none";
+  if($("underAdd")) $("underAdd").style.display = view==="playlistPage" ? "none" : "block";
+  $("clearBtn").classList.toggle("show", $("search").value.length>0);
+  updateAuthUI();
+  const q=$("search").value.toLowerCase(); const el=$("list");
+  if(view==="playlistPage"){
+    $("headTitle").textContent=playlistName; $("count").textContent=setlist.length+" songs selected";
+    $("backBtn").style.display="flex"; $("topActions").classList.add("show");
+    $("mainMenuWrap").style.display="none"; $("tabs").style.display="none"; $("searchWrap").style.display="none"; $("addBtn").style.display="none"; $("bulkBar").classList.remove("show");
+    cur=setlist.slice();
+    if(!cur.length){ el.innerHTML='<div class="empty">No songs yet<br>Go back and tap <b>+ Create Setlist</b></div>'; return; }
+    el.innerHTML=cur.map((s,j)=>`<div class="song" data-idx="${j}"><div style="display:flex;align-items:center"><div class="num">${j+1}</div><div><b>${s.title}</b>${s.artist?`<span>${s.artist}</span>`:""}</div></div><div class="r"><button class="dot" data-dot="${j}" data-drag="${j}"><i></i><i></i><i></i></button><div class="menu" id="menu${j}"><button data-delset="${j}">Remove</button></div></div></div>`).join(""); return;
+  }
+  $("headTitle").textContent="Banda Playlist"; $("backBtn").style.display="none"; $("topActions").classList.remove("show");
+  $("mainMenuWrap").style.display="none"; $("tabs").style.display="flex"; $("searchWrap").style.display="block"; $("addBtn").style.display="block";
+  if(mode==="main"){
+    $("count").textContent="Total "+allSongs().length+" songs";
+    $("tabPlaylist").textContent="Playlist"; $("tabPlaylist").classList.add("active");
+    $("tabSetlist").textContent="+ Create Setlist"; $("tabSetlist").classList.remove("active","save");
+    $("addBtn").textContent="+ Add Song"; $("addBtn").classList.remove("save");
+  } else {
+    $("count").textContent="Select songs - "+tempSet.length+" selected";
+    $("tabPlaylist").textContent="Playlist"; $("tabPlaylist").classList.remove("active");
+    $("tabSetlist").textContent="Save ("+tempSet.length+")"; $("tabSetlist").classList.add("active","save");
+    $("addBtn").textContent="Save ("+tempSet.length+")"; $("addBtn").classList.add("save");
+  }
+  cur=allSongs().filter(s=>s.title.toLowerCase().includes(q)||s.artist.toLowerCase().includes(q));
+  syncBulkBar();
+  if(!cur.length){ el.innerHTML='<div class="empty">No match<br>Try song or artist name</div>'; return; }
+  el.innerHTML=cur.map((s,j)=>{
+    const badge="";
+    let right="";
+    if(mode==="select") right=`<input type="checkbox" class="chk" data-chk="${j}" ${tempSet.some(x=>keyOf(x)===keyOf(s))?"checked":""}>`;
+    else right=`<button class="dot" data-dot="${j}"><i></i><i></i><i></i></button><div class="menu" id="menu${j}"><button data-edit="${j}">Edit</button><button data-del="${j}">Remove</button></div>`;
+    return `<div class="song"><div><b>${s.title}</b>${badge}${s.artist?`<span>${s.artist}</span>`:""}</div><div class="r">${right}</div></div>`;
+  }).join("");
+}
+const listEl=$("list");
+function startDrag(idx,e,row){ const rect=row.getBoundingClientRect(); drag.on=true; drag.pending=false; drag.holding=false; document.querySelectorAll(".menu").forEach(m=>m.classList.remove("open")); drag.idx=idx; drag.offY=e.clientY-rect.top; drag.lastY=e.clientY; drag.ph=document.createElement("div"); drag.ph.className="ph"; listEl.insertBefore(drag.ph,row); row.style.display="none"; drag.src=row; drag.el=document.createElement("div"); drag.el.className="floatSong"; drag.el.innerHTML=`<div><b>${setlist[idx].title}</b></div><div>...</div>`; drag.el.style.top=rect.top+"px"; document.body.appendChild(drag.el); if(navigator.vibrate) try{navigator.vibrate(20)}catch(e){} }
+listEl.addEventListener("pointerdown",e=>{ const btn=e.target.closest("[data-drag]"); if(!btn||view!=="playlistPage") return; drag.holding=true; drag.pending=true; drag.idx=parseInt(btn.dataset.drag); drag.startY=e.clientY; drag.startX=e.clientX; drag.src=btn.closest(".song"); try{btn.setPointerCapture(e.pointerId)}catch(err){} clearTimeout(drag.holdTimer); drag.holdTimer=setTimeout(()=>{ if(drag.holding && drag.pending && !drag.on){ startDrag(drag.idx,e,drag.src); } },300); });
+listEl.addEventListener("pointermove",e=>{ if(drag.holding && !drag.on){ if(Math.abs(e.clientY-drag.startY)>12 || Math.abs(e.clientX-drag.startX)>12){ clearTimeout(drag.holdTimer); drag.holding=false; drag.pending=false; drag.idx=-1; return; } else return; } if(!drag.on) return; e.preventDefault(); drag.lastY=e.clientY; if(drag.raf) return; drag.raf=requestAnimationFrame(()=>{ drag.raf=0; if(!drag.on) return; drag.el.style.top=(drag.lastY-drag.offY)+"px"; const rows=[...listEl.querySelectorAll(".song")].filter(r=>r.style.display!=="none"); let placed=false; for(const r of rows){ const b=r.getBoundingClientRect(); if(drag.lastY < b.top+b.height/2){ listEl.insertBefore(drag.ph,r); placed=true; break; } } if(!placed) listEl.appendChild(drag.ph); if(drag.lastY<110) listEl.scrollTop-=16; else if(drag.lastY>innerHeight-140) listEl.scrollTop+=16; }); });
+function endDrag(){ clearTimeout(drag.holdTimer); const wasDragging=drag.on; drag.holding=false; drag.pending=false; if(!wasDragging){ drag.idx=-1; return; } drag.on=false; drag.justDragged=true; setTimeout(()=>drag.justDragged=false,500); if(drag.raf) cancelAnimationFrame(drag.raf); drag.raf=0; const newIdx=[...listEl.children].indexOf(drag.ph); if(drag.ph) drag.ph.remove(); if(drag.src) drag.src.remove(); if(drag.el) drag.el.remove(); drag.el=null; if(newIdx>=0 && newIdx!==drag.idx){ const item=setlist.splice(drag.idx,1)[0]; if(newIdx>=setlist.length) setlist.push(item); else setlist.splice(newIdx,0,item); saveAll(); } drag.idx=-1; drag.ph=null; render(); }
+listEl.addEventListener("pointerup",endDrag); listEl.addEventListener("pointercancel",()=>{ clearTimeout(drag.holdTimer); drag.holding=false; drag.pending=false; if(drag.on) endDrag(); });
+function setBulkMode(b){ bulkMode=false; }
+function openM(mode2,ot){ adding=(mode2==="add"); old=ot||null; $("mt").textContent=adding?"+ Add Song":"Edit Song"; $("t").value=adding?"":ot.title; $("a").value=adding?"":ot.artist; $("m").classList.add("open"); setTimeout(()=>{ $("t").focus(); },80); }
+function closeM(){ $("m").classList.remove("open"); }
+function doSave(){ setlist=tempSet.slice(); saveAll(); mode="main"; render(); }
+$("backBtn").onclick=()=>{ view="main"; mode="main"; render(); };
+$("tabPlaylist").onclick=()=>{ if(mode==="select"){ mode="main"; render(); return; } view="playlistPage"; render(); };
+$("tabSetlist").onclick=()=>{ if(mode==="main"){ tempSet=setlist.slice(); mode="select"; render(); } else doSave(); };
+$("search").oninput=render;
+$("clearBtn").onclick=()=>{ $("search").value=""; render(); $("search").focus(); };
+$("addAllBtn").onclick=()=>{ let added=0; cur.forEach(s=>{ if(!tempSet.some(x=>keyOf(x)===keyOf(s))){ tempSet.push(s); added++; } }); $("count").textContent="Select songs - "+tempSet.length+" selected"; $("tabSetlist").textContent="Save ("+tempSet.length+")"; $("addBtn").textContent="Save ("+tempSet.length+")"; showToast("Added "+added+" songs!"); render(); };
+$("clearAllBtn").onclick=()=>{ tempSet=[]; render(); showToast("Cleared"); };
+$("playlistMenuBtn").onclick=e=>{ e.stopPropagation(); $("topMenu").classList.toggle("open"); };
+$("renamePlaylistBtn").onclick=()=>{ $("topMenu").classList.remove("open"); $("pn").value=playlistName; $("m2").classList.add("open"); setTimeout(()=>{ const i=$("pn"); i.focus(); i.select(); },80); };
+$("cancelPlaylistBtn").onclick=()=>$("m2").classList.remove("open");
+$("savePlaylistBtn").onclick=()=>{ const v=$("pn").value.trim(); if(!v) return; playlistName=titleCase(v); saveAll(); $("m2").classList.remove("open"); render(); showToast("Renamed!"); };
+$("removePlaylistBtn").onclick=()=>{ $("topMenu").classList.remove("open"); setlist=[]; saveAll(); render(); showToast("Playlist cleared"); };
+$("shareBtn").onclick=()=>{ $("shareSub").textContent=playlistName+" • "+setlist.length+" songs"; $("shareModal").classList.add("open"); };
+$("cancelShareBtn").onclick=()=>$("shareModal").classList.remove("open");
+$("copyTextBtn").onclick=()=>{ $("shareModal").classList.remove("open"); copyText(playlistText(),"Copied!"); };
+$("shareTextWhatsapp").onclick=()=>{ $("shareModal").classList.remove("open"); window.open("https://wa.me/?text="+encodeURIComponent(playlistText()),"_blank"); };
+$("shareTextMessenger").onclick=()=>{ $("shareModal").classList.remove("open"); copyText(playlistText(),"Copied! Paste in Messenger"); setTimeout(()=>window.open("https://www.messenger.com/","_blank"),300); };
+$("shareLinkWhatsapp").onclick=()=>{ $("shareModal").classList.remove("open"); const l=shareLink(); if(!l){ copyText(playlistText(),"No link yet - Text copied!"); return; } window.open("https://wa.me/?text="+encodeURIComponent(playlistName+" - Check setlist:\n"+l),"_blank"); };
+$("shareLinkMessenger").onclick=()=>{ $("shareModal").classList.remove("open"); const l=shareLink(); if(!l){ copyText(playlistText(),"No link yet - Text copied!"); return; } copyText(playlistName+" - Check setlist:\n"+l,"Link copied! Paste in Messenger"); setTimeout(()=>window.open("https://www.messenger.com/","_blank"),300); };
+$("list").addEventListener("click",e=>{
+  if(drag.on || drag.justDragged) return;
+  if(mode==="select" && view==="main"){ const chk=e.target.closest("input[data-chk]"); if(chk){ const s=cur[+chk.dataset.chk]; const ix=tempSet.findIndex(x=>keyOf(x)===keyOf(s)); if(chk.checked){ if(ix===-1) tempSet.push(s); } else if(ix>-1) tempSet.splice(ix,1); $("count").textContent="Select songs - "+tempSet.length+" selected"; $("tabSetlist").textContent="Save ("+tempSet.length+")"; $("addBtn").textContent="Save ("+tempSet.length+")"; return; } return; }
+  const btn=e.target.closest("button"); if(!btn) return;
+  const d=btn.dataset.dot, ed=btn.dataset.edit, de=btn.dataset.del, ds=btn.dataset.delset;
+  if(d!==undefined){ e.stopPropagation(); const m=$("menu"+d); const was=m.classList.contains("open"); document.querySelectorAll(".menu").forEach(mm=>mm.classList.remove("open")); if(!was) m.classList.add("open"); return; }
+  if(ed!==undefined){ const s=cur[+ed]; openM("edit",s); return; }
+  if(de!==undefined){ const s=cur[+de]; authorSongs=authorSongs.filter(x=>keyOf(x)!==keyOf(s)); saveAll(); setlist=setlist.filter(x=>keyOf(x)!==keyOf(s)); saveAll(); render(); return; }
+  if(ds!==undefined){ setlist.splice(setlist.findIndex(x=>keyOf(x)===keyOf(cur[+ds])),1); saveAll(); render(); return; }
+});
+document.addEventListener("click",e=>{ if(!e.target.closest(".menu") && !e.target.closest(".dot")) document.querySelectorAll(".menu").forEach(m=>m.classList.remove("open")); if(!e.target.closest("#topMenu") && !e.target.closest("#playlistMenuBtn")) $("topMenu").classList.remove("open"); if(!e.target.closest("#mainMenu") && !e.target.closest("#mainMenuBtn")) $("mainMenu").classList.remove("open"); });
+$("cancelBtn").onclick=closeM;
+$("saveBtn").onclick=()=>{
+  const nt=titleCase($("t").value.trim()), na=$("a").value.trim(); if(!nt) return;
+  const song={title:nt, artist:na};
+  if(adding){
+    if(!authorSongs.some(x=>keyOf(x)===keyOf(song))) authorSongs.push(song);
+    saveAll(); showToast("Saved");
+  } else {
+    authorSongs=authorSongs.filter(x=>keyOf(x)!==keyOf(old));
+    if(!authorSongs.some(x=>keyOf(x)===keyOf(song))) authorSongs.push(song);
+    saveAll();
+    const si=setlist.findIndex(x=>keyOf(x)===keyOf(old)); if(si>-1) setlist[si]=song;
+  }
+  saveAll(); closeM(); $("search").value=""; render();
+};
+$("addBtn").onclick=()=>{ if(mode==="select" && view==="main") doSave(); else openM("add",null); };
+try{ if(location.hash.startsWith("#playlist=")){ const data=JSON.parse(decodeURIComponent(location.hash.replace("#playlist=",""))); if(data.songs){ setlist=data.songs; if(data.name) playlistName=data.name; saveAll(); view="playlistPage"; showToast("Playlist loaded from link!"); } } }catch(e){}
+if(window.visualViewport) window.visualViewport.addEventListener("resize",()=>{ const m=$("m"); if(m.classList.contains("open")){ m.style.height=window.visualViewport.height+"px"; m.scrollTop=0; }});
+render();
+</script>
+</body>
+</html>
